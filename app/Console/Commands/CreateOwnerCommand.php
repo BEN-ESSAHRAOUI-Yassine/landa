@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -46,7 +47,7 @@ class CreateOwnerCommand extends Command
             $email = $this->ask('Owner email address');
         }
 
-        $password = $this->option('password') ?: config('property.owner.password');
+        $password = $this->option('password') ?: Env::get('OWNER_PASSWORD');
 
         if (! is_string($password) || $password === '') {
             if (! $this->input->isInteractive()) {
