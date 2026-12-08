@@ -33,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
 
+        CarbonImmutable::setLocale(config('app.locale'));
+
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
         );
