@@ -30,6 +30,7 @@ test('security settings page can be rendered', function () {
     $response->assertSee('Aucune clé d\'accès pour le moment');
     $response->assertSee('Authentification à deux facteurs');
     $response->assertSee('Activer la 2FA');
+    $response->assertSee('Afficher ou masquer le mot de passe');
 });
 
 test('security settings page requires password confirmation when enabled', function () {
