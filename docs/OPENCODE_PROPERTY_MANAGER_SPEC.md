@@ -1,0 +1,1311 @@
+# Property Manager --- Complete OpenCode Project Specification
+
+**Document purpose:** This is the authoritative product and engineering
+specification for building a private, single-user property and rental
+management application.
+
+**Primary user:** One landlord managing multiple properties and rental
+units.
+
+**Currency:** Moroccan Dirham (MAD / DH).
+
+**Default interface language:** French, with architecture prepared for
+Arabic (RTL) and English.
+
+**Deployment target:** Local-first web application, initially running on
+the owner's computer. The architecture must permit later deployment to a
+private server without rewriting the application.
+
+------------------------------------------------------------------------
+
+# 0. Instructions to OpenCode
+
+Act as a senior Laravel architect, product engineer, database designer,
+security engineer, and UI/UX developer.
+
+Read this entire document before changing the project. Treat it as the
+source of truth for requirements.
+
+## Mandatory workflow
+
+1.  Inspect the existing directory and identify whether a project
+    already exists.
+2.  Do not overwrite or delete existing work without understanding it.
+3.  Summarize the proposed architecture and implementation phases.
+4.  Create or update the project incrementally.
+5.  Implement real persistence, validation, authorization, calculations,
+    uploads, exports, and tests. Do not deliver a static mockup.
+6.  After every phase, run relevant automated tests, formatting, static
+    analysis where configured, and production asset builds. Fix failures
+    before proceeding.
+7.  Keep `README.md`, `.env.example`, migrations, seeders, tests, and
+    this specification aligned with the implementation.
+8.  Do not claim a feature is complete unless it works end-to-end.
+9.  If a requirement is ambiguous, choose the safest data-preserving
+    behavior, document the decision, and continue. Ask the user only
+    when a decision is genuinely blocking.
+10. At completion, provide setup, run, test, backup, restore, and
+    troubleshooting instructions.
+
+Do not try to generate the entire system in one uncontrolled
+code-generation pass. Build in the phases in Section 24.
+
+------------------------------------------------------------------------
+
+# 1. Product vision
+
+Build a clean, reliable property management application for one landlord
+who needs to manage:
+
+-   Multiple buildings, properties, and rental units.
+-   Tenants and historical rental contracts.
+-   Monthly rent charges and rent collection.
+-   Partial, full, and advance payments.
+-   Electricity and water meters.
+-   Historical meter readings and consumption.
+-   Utility invoices and payments.
+-   General property expenses with unlimited custom categories.
+-   Expenses whose amount is not yet known, including expenses already
+    marked as paid.
+-   Receipts, invoices, contracts, and other documents.
+-   Portfolio and per-property financial reports.
+-   Excel, CSV, and PDF exports.
+-   Complete backup and restore.
+
+This is not a multi-tenant SaaS product. It is a private tool for one
+landlord. Do not build tenant login, public registration, subscription
+billing, or multi-organization SaaS features.
+
+## Product principles
+
+-   Financial accuracy is more important than visual effects.
+-   Historical financial records must remain understandable and
+    auditable.
+-   Property, tenant, contract, charge, payment, invoice, and meter
+    reading are distinct concepts.
+-   Never infer that a bill is paid merely because a document exists.
+-   Never infer that a payment happened merely because an amount was
+    entered.
+-   Unknown amounts must not be silently converted to zero.
+-   All important operations must be validated on the server.
+-   The UI must be easy for a non-accountant to use.
+
+------------------------------------------------------------------------
+
+# 2. Recommended technology and architecture
+
+Use a conventional, maintainable Laravel monolith. Do not introduce
+microservices.
+
+## Required stack
+
+-   Latest stable Laravel release compatible with the installed PHP
+    version at project creation.
+-   PHP version supported by that Laravel release; prefer PHP 8.3 or
+    newer where supported.
+-   Laravel Blade.
+-   Livewire for interactive server-driven screens.
+-   Tailwind CSS.
+-   Alpine.js only for small client-side interactions where needed.
+-   Vite for asset bundling.
+-   Filament components or packages may be used selectively for
+    high-quality tables, forms, filters, and reusable admin UI elements,
+    provided they integrate cleanly with the chosen Laravel and Livewire
+    versions. Do not install a full Filament admin panel if it conflicts
+    with the intended custom application shell.
+-   SQLite as the default local database.
+-   Eloquent ORM.
+-   Laravel migrations, seeders, factories, Form Requests, policies,
+    validation, storage abstraction, queues where useful.
+-   Pest or PHPUnit for automated tests; prefer Pest if compatible with
+    the selected Laravel release.
+-   Laravel Pint for PHP formatting.
+-   PHPStan/Larastan where practical.
+-   Chart.js or a compatible chart library for reports.
+-   A maintained Excel export package compatible with Laravel.
+-   A maintained PDF generation package compatible with Laravel.
+
+Choose package versions based on compatibility with the latest stable
+Laravel release available at setup time. Do not blindly copy old version
+numbers from tutorials. Record chosen versions in `composer.json` and
+`package.json`.
+
+## Database strategy
+
+Default to SQLite for easy local use. Keep database access through
+Eloquent and migrations so the application can move to MySQL or
+PostgreSQL later.
+
+Do not use SQLite-specific raw SQL throughout the application. Isolate
+any unavoidable driver-specific behavior.
+
+## Architecture rules
+
+Use a modular monolith with clear domain boundaries. Suggested
+structure:
+
+-   `app/Models`
+-   `app/Enums`
+-   `app/Http/Controllers`
+-   `app/Http/Requests`
+-   `app/Policies`
+-   `app/Services`
+-   `app/Actions`
+-   `app/Support`
+-   `app/Reports`
+-   `app/Exports`
+-   `app/Imports` if needed
+-   `app/Livewire`
+-   `app/Jobs` if needed
+-   `app/Notifications` if needed
+
+Organize domain-specific services and actions into subdirectories, for
+example:
+
+-   `app/Services/Rent`
+-   `app/Services/Utilities`
+-   `app/Services/Expenses`
+-   `app/Services/Reports`
+-   `app/Services/Backup`
+
+Keep controllers and Livewire components thin. Put financial
+calculations and multi-record operations in tested service/action
+classes. Do not put business logic in Blade templates.
+
+Use: - Form Request classes or equivalent validated Livewire form
+objects. - Policies for authorization. - Enums for stable statuses and
+types. - Database transactions for multi-step financial operations. -
+Eloquent relationships and explicit foreign-key constraints. - Service
+classes for report calculations and financial summaries. - Dedicated
+export classes. - Dedicated document storage services. - Audit logging
+for sensitive financial corrections and destructive actions.
+
+Avoid overengineering. Do not introduce repositories for every model
+without a clear benefit. Prefer straightforward Eloquent and focused
+services.
+
+------------------------------------------------------------------------
+
+# 3. User, authentication, and access
+
+There is one application owner.
+
+Requirements:
+
+-   Provide a secure login screen.
+-   No public registration.
+-   Create the initial owner account through a documented Artisan
+    command or secure seeder using environment-provided credentials.
+-   Do not commit real passwords or secrets.
+-   Hash passwords using Laravel's supported password hashing.
+-   Protect all application routes behind authentication.
+-   Use CSRF protection and Laravel's standard security middleware.
+-   Add logout.
+-   Optional password change screen.
+-   Do not add tenant accounts or roles unless needed internally for
+    authorization structure.
+-   Ensure uploaded documents and backup files are not publicly
+    accessible.
+
+If the app is deployed beyond localhost, document HTTPS, firewall,
+strong credentials, and production storage requirements.
+
+------------------------------------------------------------------------
+
+# 4. Language, locale, currency, and dates
+
+Initial defaults:
+
+-   Locale: French (`fr`).
+-   Currency code: `MAD`.
+-   Currency display: `DH` or `MAD`, consistently.
+-   Timezone: configurable; default `Africa/Casablanca`.
+-   Display dates in a French-friendly format, such as `dd/mm/yyyy`.
+-   Store timestamps consistently in the database and convert for
+    display using the configured timezone.
+
+Prepare translation files so English and Arabic can be added without
+rewriting screens. Arabic must support RTL layout when enabled.
+
+Do not hardcode visible text throughout components. Use Laravel
+localization files for interface strings.
+
+Money: - Store monetary amounts as integer centimes wherever
+practical. - One MAD = 100 centimes. - Never use binary floating-point
+values for money calculations. - Use a dedicated Money/value-object or
+centralized money helper where useful. - Validate amounts and format
+them consistently. - Do not silently round intermediate calculations.
+
+------------------------------------------------------------------------
+
+# 5. Main navigation and application shell
+
+Create a polished responsive application shell.
+
+Desktop: - Persistent collapsible sidebar. - Top bar with page title,
+period context, and user menu. - Main content area with consistent
+spacing.
+
+Mobile: - Responsive sidebar/drawer or compact navigation. - Tables must
+remain usable on narrow screens, using responsive cards or horizontal
+scrolling as appropriate.
+
+Navigation:
+
+1.  Dashboard
+2.  Properties
+3.  Tenants
+4.  Rental contracts
+5.  Rent
+6.  Electricity
+7.  Water
+8.  Utility bills
+9.  Expenses
+10. Expense categories
+11. Documents & receipts
+12. Reports
+13. Exports
+14. Settings
+15. Backup & restore
+
+UI requirements: - Professional, minimal, modern property-management
+design. - Light theme by default; optional dark theme. - Clear
+typography and visual hierarchy. - Neutral background, restrained accent
+color, subtle borders. - Consistent spacing, buttons, badges, forms,
+cards, and dialogs. - Accessible labels and keyboard behavior. -
+Loading, error, success, and empty states. - Confirmation for
+destructive or irreversible operations. - Search, sorting, pagination,
+and filters for data tables. - Avoid decorative charts that do not
+convey real database data. - All visible controls must perform real
+actions.
+
+------------------------------------------------------------------------
+
+# 6. Dashboard
+
+Build a portfolio dashboard whose figures are derived from real database
+records.
+
+## Filters
+
+-   Month.
+-   Year.
+-   Custom date range where relevant.
+-   All properties or one property.
+
+## KPI cards
+
+-   Total properties.
+-   Occupied units.
+-   Vacant units.
+-   Active rental contracts.
+-   Expected rent for selected period.
+-   Rent collected for selected period.
+-   Outstanding rent.
+-   Paid electricity costs.
+-   Paid water costs.
+-   Paid general expenses.
+-   Total known expenses paid.
+-   Net cash flow.
+
+Clearly label the basis of each metric. Do not mix invoiced amounts with
+cash actually paid.
+
+## Charts
+
+-   Monthly rent collected.
+-   Rent expected versus collected.
+-   Electricity consumption over time.
+-   Water consumption over time.
+-   Electricity and water payments.
+-   Income versus paid expenses.
+-   Expenses by category.
+-   Expenses by property.
+
+## Lists and alerts
+
+-   Recent rent payments.
+-   Recent utility payments.
+-   Recent general expenses.
+-   Unpaid and overdue rent obligations.
+-   Unpaid utility bills.
+-   Upcoming rent due dates.
+-   Recent documents.
+
+Unknown-amount expenses: - Show in expense counts and payment-status
+lists. - Do not include in numeric expense totals. - Display an explicit
+unknown-amount indicator.
+
+Dashboard calculations must use centralized services and must be tested.
+
+------------------------------------------------------------------------
+
+# 7. Property and rental-unit management
+
+A property may be a standalone rental unit or a building containing
+multiple units.
+
+Recommended model:
+
+-   `properties`: building/property-level record.
+-   `units`: rentable unit within a property; a standalone property may
+    have one default unit.
+
+If the implementation chooses a simpler single `Property` model that
+represents each rentable unit, document this choice and still allow
+grouping units under a building. Prefer a separate `Building`/`Property`
+and `Unit` model if it keeps the domain clearer.
+
+## Property fields
+
+-   ID.
+-   Name.
+-   Property type.
+-   Address.
+-   City.
+-   Postal code.
+-   Description.
+-   Optional photo.
+-   Notes.
+-   Active/inactive status.
+-   Created and updated timestamps.
+
+Property types: - Apartment. - House. - Commercial space. - Office. -
+Building. - Other.
+
+## Unit fields
+
+-   Parent property/building.
+-   Unit name or number.
+-   Floor.
+-   Description.
+-   Default monthly rent (optional).
+-   Status: vacant, occupied, inactive.
+-   Notes.
+
+Features: - Create, view, edit, archive. - Search and filter. - Property
+detail page. - List units under a building. - View current tenant and
+active contract. - View rent history. - View utility meters and
+readings. - View utility bills. - View general expenses. - View linked
+documents. - View property-level financial summary.
+
+Do not permanently delete a property/unit with financial history.
+Archive it.
+
+------------------------------------------------------------------------
+
+# 8. Tenant management
+
+Tenant fields:
+
+-   ID.
+-   Full name.
+-   Phone.
+-   Email (optional).
+-   Optional national ID reference (only if the owner chooses to record
+    it).
+-   Contact address (optional).
+-   Notes.
+-   Created and updated timestamps.
+-   Archived status.
+
+Features: - Create, view, edit, archive. - Search by name or phone. -
+Tenant detail page. - Current and past rental contracts. - Rent charges
+and payments. - Outstanding balances. - Linked documents.
+
+Privacy: - Do not collect unnecessary sensitive information. - Never
+expose tenant information publicly. - Do not permanently delete tenants
+who have contracts or financial records.
+
+A tenant is linked to a unit through a rental contract, not permanently
+to the property.
+
+------------------------------------------------------------------------
+
+# 9. Rental contracts
+
+A rental contract connects a tenant to a rentable unit.
+
+Fields:
+
+-   Unit.
+-   Tenant.
+-   Start date.
+-   End date (optional).
+-   Monthly rent in centimes.
+-   Security deposit (optional).
+-   Rent due day (1--28 recommended to avoid month-end ambiguity).
+-   Payment frequency (monthly for MVP).
+-   Contract status: draft, active, completed, terminated.
+-   Notes.
+-   Contract document attachment.
+-   Created and updated timestamps.
+
+Rules: - A unit should not have overlapping active contracts unless the
+owner explicitly confirms an exceptional arrangement. - Historical
+contracts remain available. - Rent changes must not rewrite old rent
+charges. - A new rent amount takes effect from a specified date. -
+Support early termination with a recorded date and reason. - A tenant
+may have multiple historical contracts.
+
+------------------------------------------------------------------------
+
+# 10. Rent obligations and payments
+
+Separate rent charges from rent payments.
+
+## Rent charge
+
+Represents the amount due for a specific contract and billing period.
+
+Fields: - Contract. - Unit/property. - Tenant. - Billing month. - Due
+date. - Expected amount in centimes. - Optional notes. - Status derived
+from payments and due date. - Created timestamp.
+
+Generate monthly rent charges for active contracts. Provide: - Generate
+for one contract. - Generate for all active contracts. - Generate for a
+selected month. - Preview before generation. - Duplicate prevention. -
+Clear report of skipped contracts and reasons.
+
+Never generate duplicate charges for the same contract and billing
+period.
+
+Historical rent amount must be snapshotted on the charge. Do not
+recalculate old charges from the contract's current rent.
+
+## Rent payment
+
+Fields: - Rent charge. - Payment date. - Amount in centimes. - Payment
+method. - Reference. - Notes. - Optional receipt document. - Valid/void
+status. - Created timestamp.
+
+Payment methods: - Cash. - Bank transfer. - Cheque. - Other.
+
+Support: - Full payments. - Partial payments. - Multiple payments for
+one charge. - Advance payments, if implemented, through an explicit
+allocation model. Do not silently allocate an advance to arbitrary
+months. - Corrections and voiding with audit trail. - Payment history.
+
+Calculations: - `paid_amount = sum(valid payment allocations)` -
+`remaining_balance = expected_amount - paid_amount`
+
+Statuses: - Paid when remaining balance is zero. - Partially paid when
+paid amount is positive and balance remains. - Unpaid when no valid
+payment has been allocated. - Overdue when due date has passed and
+balance remains.
+
+Prevent accidental overpayment. If overpayment is allowed, require
+explicit confirmation and record the excess as unapplied credit or an
+advance, not as a negative outstanding balance.
+
+Do not allow deletion of a payment without an audit trail. Prefer
+void/reversal.
+
+------------------------------------------------------------------------
+
+# 11. Electricity meters and readings
+
+Allow one or more electricity meters per unit/property.
+
+## Meter fields
+
+-   Unit/property.
+-   Utility type = electricity.
+-   Meter identifier.
+-   Description/location.
+-   Installation date.
+-   Active/inactive status.
+-   Notes.
+
+## Reading fields
+
+-   Meter.
+-   Reading date.
+-   Reading value.
+-   Unit: kWh.
+-   Optional reading photo.
+-   Notes.
+-   Created timestamp.
+
+For a new reading, derive the previous reading from the immediately
+preceding valid reading for the same meter. Show it to the user before
+saving.
+
+Consumption: `current_reading - previous_reading`
+
+Validation: - Reading value cannot be lower than the previous valid
+reading. - Reading dates must be chronological. - Prevent duplicate
+readings for the same meter and timestamp/date according to the chosen
+rule. - Do not silently overwrite old readings. - Corrections must
+preserve an audit trail. - A first reading may have no previous reading;
+do not invent consumption.
+
+Screens: - Meter list. - Meter detail. - Add reading. - Reading
+history. - Consumption chart by month. - Reading photo preview.
+
+Do not infer a monetary cost from consumption unless a configurable
+tariff feature is deliberately added later. The invoice amount is
+authoritative for billed costs.
+
+------------------------------------------------------------------------
+
+# 12. Water meters and readings
+
+Implement the same robust structure as electricity, with utility type =
+water and unit = cubic meters (`m³`).
+
+Support: - Multiple meters per unit/property. - Meter identifiers. -
+Historical readings. - Automatic previous reading. - Consumption
+calculation. - Chronology validation. - Correction audit trail. -
+Reading photos. - Monthly consumption charts.
+
+A reading can exist without a bill. A bill can exist without a reading.
+
+------------------------------------------------------------------------
+
+# 13. Utility invoices and utility payments
+
+A utility invoice is not the same thing as a meter reading or a payment.
+
+## Utility bill fields
+
+-   Unit/property.
+-   Utility type: electricity or water.
+-   Optional meter.
+-   Invoice number.
+-   Billing period start.
+-   Billing period end.
+-   Issue date.
+-   Due date.
+-   Consumption (optional).
+-   Amount in centimes (required for a quantified invoice; unknown
+    amount can be supported only if the real invoice is not yet
+    available).
+-   Tax/fees/adjustments (optional informational fields).
+-   Invoice document.
+-   Notes.
+-   Status derived from payments.
+
+## Utility payments
+
+-   Utility bill.
+-   Payment date.
+-   Amount in centimes.
+-   Payment method.
+-   Reference.
+-   Receipt document.
+-   Notes.
+-   Valid/void status.
+
+Rules: - Support full and partial payments. - Calculate outstanding
+balance from valid payments. - Keep invoice, reading, and payment
+separate. - Never assume a fixed unit price. - Allow bills without meter
+readings. - Allow readings without bills. - Avoid double-counting
+invoice amounts and their payment records in cash-flow reports. - Use
+explicit bill status: unpaid, partially paid, paid, overdue. - Preserve
+corrections with audit logs.
+
+If an invoice amount is unknown, represent it as unknown/null, not zero.
+Do not include it in numeric totals.
+
+------------------------------------------------------------------------
+
+# 14. Dynamic expense categories
+
+Expense categories must be user-managed and unlimited. Do not hardcode
+the category list in application logic.
+
+Create an `expense_categories` table.
+
+Fields: - ID. - Name. - Optional description. - Optional icon
+identifier. - Optional color. - Active/archived status. - Created and
+updated timestamps.
+
+Features: - Create unlimited categories. - Edit name, description, icon,
+and color. - Archive and restore categories. - Create a category
+directly from the Add Expense form. - Reuse categories across all
+properties. - Filter reports by category. - Show all categories
+dynamically in reports and charts. - Prevent accidental duplicate
+category names, using case-insensitive normalization where supported. -
+Do not delete categories referenced by historical expenses. - Renaming a
+category should update its display name while preserving expense
+relationships.
+
+Seed suggested categories, but allow all categories to be customized.
+
+Suggested initial categories: - Maintenance. - Repairs. - Plumbing. -
+Electrical repairs. - Painting. - Cleaning. - Building management
+fees. - Insurance. - Taxes. - Security. - Gardening. - Internet. -
+Other.
+
+These are defaults only, not a fixed list.
+
+------------------------------------------------------------------------
+
+# 15. General expenses --- including unknown amounts and Paid checkbox
+
+Create a general expense module for any property-related cost that is
+not better represented as rent or a utility invoice.
+
+Examples: - Repairs. - Maintenance. - Painting. - Cleaning. -
+Insurance. - Taxes. - Building fees. - Gardening. - Security. -
+Internet. - Other custom expenses.
+
+## Expense fields
+
+-   ID.
+-   Property/unit (optional if portfolio-wide).
+-   Dynamic category (optional).
+-   Description.
+-   Amount in centimes (nullable).
+-   Amount-known flag if needed; ensure null is the canonical
+    representation for unknown amount.
+-   Expense date.
+-   Payment status.
+-   Payment date (optional).
+-   Payment method (optional).
+-   Payment reference (optional).
+-   Notes.
+-   Optional receipt/document.
+-   Created and updated timestamps.
+-   Archived/void status as appropriate.
+
+## Critical requirement: amount and payment status are independent
+
+The expense form must include a clear Paid checkbox.
+
+The owner must be able to: - Add an expense with a known amount and mark
+it paid. - Add an expense with a known amount and leave it unpaid. - Add
+an expense with an unknown amount and mark it paid. - Add an expense
+with an unknown amount and leave it unpaid. - Enter the amount later
+without changing the payment status automatically. - Change the payment
+status explicitly. - Record a payment date even if the amount is
+unknown.
+
+Do not: - Force an unknown amount to zero. - Automatically mark an
+expense paid when an amount is entered. - Automatically mark an expense
+unpaid when its amount is missing. - Assume a receipt upload proves
+payment. - Include unknown amounts in monetary totals.
+
+Display: - Paid badge. - Unpaid badge. - Amount unknown label when
+amount is null. - Payment date when available. - Category and property.
+
+## Payment model decision
+
+For simple one-time general expenses, a Paid/Unpaid checkbox may be
+sufficient for the MVP, but retain payment metadata and an audit trail.
+
+If partial payments are needed for general expenses, implement a
+separate `expense_payments` table and derive the paid balance/status
+from payment records. Do not combine a manual checkbox and payment
+ledger in a way that produces contradictory totals.
+
+For MVP, choose one coherent approach: - Recommended: `Expense` can have
+nullable amount and a manual payment status for unknown-amount cases;
+when an amount is known and partial payment tracking is needed, use
+linked payment records. Document the exact semantics. - Ensure the owner
+can still mark an unknown-amount expense as paid.
+
+Unknown-amount expenses: - Count in expense records and paid/unpaid
+counts. - Do not contribute to monetary totals, averages, or cash-flow
+amounts. - Appear in reports under a separate "amount unknown"
+count/list. - Can be updated with an amount later.
+
+------------------------------------------------------------------------
+
+# 16. Expense records and accounting boundaries
+
+Do not duplicate costs.
+
+Use separate records for: - Rent obligations. - Rent payments. - Utility
+invoices. - Utility payments. - General expenses. - General expense
+payments if used.
+
+Reporting must clearly distinguish:
+
+**Cash basis:** money actually received or paid during the selected
+period.
+
+**Obligation/invoice basis:** amounts charged or invoiced during the
+selected period, regardless of whether paid.
+
+Do not count a utility invoice as an expense again when its payment is
+recorded. For cash flow, count the payment. For invoice reports, count
+the bill. Label report basis clearly.
+
+Do not count unknown monetary values as zero in averages or totals.
+Exclude them from numeric calculations and show their count separately.
+
+------------------------------------------------------------------------
+
+# 17. Documents, receipts, and file security
+
+Create a document center.
+
+Supported formats: - PDF. - JPG/JPEG. - PNG. - WEBP.
+
+Categories: - Rental contracts. - Rent receipts. - Electricity
+invoices. - Water invoices. - Utility payment receipts. - General
+expense receipts. - Meter reading photos. - Property photos. - Other.
+
+Document metadata: - Original filename. - Generated storage filename. -
+MIME type. - File size. - Storage disk/path. - Category. - Upload
+timestamp. - Optional property/unit. - Optional tenant. - Optional
+contract. - Optional payment. - Optional bill. - Optional expense. -
+Description.
+
+Features: - Upload. - Preview images and PDFs. - Download. - Search. -
+Filter by property and category. - Link to relevant financial records. -
+Delete with confirmation and audit trail.
+
+Security: - Store private documents on a private Laravel filesystem
+disk, not in a public directory. - Serve through authenticated,
+authorized controller routes. - Validate extension, MIME type, file
+size, and actual file content where feasible. - Generate safe random
+storage names. - Never trust user-supplied paths or filenames. - Prevent
+path traversal. - Apply a reasonable configurable upload size limit. -
+Do not expose private document paths in the UI. - Ensure document
+cleanup does not delete files still referenced by other records. - Back
+up uploaded files together with the database.
+
+------------------------------------------------------------------------
+
+# 18. Financial reports
+
+Build reports with filters: - Current month. - Previous month. - Current
+quarter. - Current year. - Custom date range. - All properties or one
+property. - Expense category. - Utility type.
+
+## Reports
+
+### A. Rent report
+
+-   Expected rent charges.
+-   Rent collected.
+-   Outstanding rent.
+-   Overdue rent.
+-   Collection rate.
+-   Per-property and per-tenant breakdown.
+
+### B. Utility report
+
+-   Electricity invoices.
+-   Water invoices.
+-   Electricity payments.
+-   Water payments.
+-   Outstanding utility balances.
+-   Electricity consumption.
+-   Water consumption.
+
+### C. General expenses report
+
+-   Expense totals by category for known amounts.
+-   Paid versus unpaid counts.
+-   Unknown-amount expense count.
+-   Per-property breakdown.
+-   Date breakdown.
+
+### D. Property performance
+
+-   Rent charged.
+-   Rent collected.
+-   Utility payments.
+-   General expenses paid.
+-   Net cash flow.
+-   Outstanding rent and utility balances.
+-   Unknown-amount expense count.
+
+### E. Annual report
+
+-   Month-by-month rent collected.
+-   Month-by-month rent expected.
+-   Electricity payments.
+-   Water payments.
+-   General expenses paid.
+-   Net cash flow.
+-   Outstanding balances at period end.
+
+## Calculation rules
+
+Centralize report calculations in services/queries. Avoid N+1 queries.
+
+Use explicit report basis: - Cash basis for actual receipts and
+payments. - Charge/invoice basis for obligations and invoices.
+
+Net cash flow for a period:
+`valid rent receipts - valid utility payments - valid general expense payments`
+
+If general expenses use a manual paid checkbox with a known amount,
+include the amount only when payment date is known and falls in the
+selected period. If amount is unknown, never include a numeric value.
+
+Do not subtract an unpaid invoice from cash flow. Show unpaid
+liabilities separately.
+
+Collection rate: `rent collected / rent expected * 100`, with zero-safe
+handling.
+
+Charts must use real filtered database data.
+
+------------------------------------------------------------------------
+
+# 19. Exports
+
+Implement actual export files.
+
+## Excel
+
+-   Properties and units.
+-   Tenants.
+-   Rental contracts.
+-   Rent charges.
+-   Rent payments.
+-   Electricity meters and readings.
+-   Water meters and readings.
+-   Utility bills.
+-   Utility payments.
+-   Expense categories.
+-   General expenses.
+-   Financial summaries.
+
+## CSV
+
+-   Rent payments.
+-   Utility invoices/payments.
+-   Meter readings.
+-   General expenses.
+
+## PDF
+
+-   Monthly portfolio summary.
+-   Annual portfolio summary.
+-   Individual property report.
+-   Tenant rent statement.
+-   Rent receipt.
+-   Utility bill/payment summary.
+-   General expenses report.
+
+Export options: - Date range. - Property/unit. - Category. - Report
+basis where relevant. - All properties.
+
+Requirements: - Format amounts in MAD. - Include report filters and
+generation date. - Clearly label unknown amounts. - Never export null
+unknown amounts as zero. - Use readable tables and page
+headers/footers. - Escape user-entered text safely. - Ensure exports are
+generated server-side and authorized.
+
+------------------------------------------------------------------------
+
+# 20. Backup and restore
+
+Provide complete application backup and restore.
+
+Backup must include: - SQLite database. - Private uploaded documents. -
+Required application metadata/settings. - A manifest with backup version
+and creation time.
+
+Create a ZIP archive.
+
+Restore: - Require explicit confirmation. - Validate archive structure
+and manifest. - Reject unsafe paths and path traversal entries. -
+Validate file sizes and types. - Create a safety backup before replacing
+live data. - Preserve document relationships. - Restore atomically where
+possible. - Provide clear success/failure feedback. - Never silently
+overwrite data.
+
+Document local backup storage and recommend copying backups to a
+separate drive. Do not claim a backup is complete until both database
+and document files are included.
+
+------------------------------------------------------------------------
+
+# 21. Settings
+
+Settings screen: - Currency code and symbol (default MAD / DH). - Locale
+(default French). - Timezone (default Africa/Casablanca). - Date
+format. - Theme. - Default dashboard period. - Default rent due day. -
+Upload size limit. - Backup location/status. - Application information.
+
+For MVP, currency can default to MAD. If multi-currency is not
+implemented, keep all records in MAD and do not present currency
+conversion.
+
+------------------------------------------------------------------------
+
+# 22. Database model proposal
+
+Design normalized Eloquent models and migrations. Names can be adapted
+if the architecture is clearer, but preserve the relationships and
+business rules.
+
+Suggested models/tables:
+
+1.  `users`
+2.  `properties` or `buildings`
+3.  `units`
+4.  `tenants`
+5.  `rental_contracts`
+6.  `rent_charges`
+7.  `rent_payments`
+8.  `rent_payment_allocations` if advance payments or split allocations
+    are implemented
+9.  `utility_meters`
+10. `meter_readings`
+11. `utility_bills`
+12. `utility_payments`
+13. `expense_categories`
+14. `expenses`
+15. `expense_payments` if partial general-expense payments are
+    implemented
+16. `documents`
+17. `audit_logs`
+18. `app_settings`
+
+Use: - Foreign keys. - Indexes for common filters. - Unique constraints
+for duplicate prevention. - Nullable amounts where unknown values are
+allowed. - Integer centimes for money. - Soft deletes/archival only
+where appropriate. - Explicit status columns or derived status logic;
+avoid contradictory duplicated state.
+
+Suggested relationship examples:
+
+-   Property has many Units.
+-   Unit has many RentalContracts.
+-   Tenant has many RentalContracts.
+-   RentalContract has many RentCharges.
+-   RentCharge has many RentPayments or allocations.
+-   Unit has many UtilityMeters.
+-   UtilityMeter has many MeterReadings.
+-   Unit has many UtilityBills.
+-   UtilityBill has many UtilityPayments.
+-   ExpenseCategory has many Expenses.
+-   Property/Unit has many Expenses.
+-   Document belongs to relevant entities through explicit nullable
+    foreign keys or a carefully designed polymorphic relation. Prefer a
+    design that maintains referential integrity and is easy to query.
+-   AuditLog records sensitive actions and actor.
+
+Do not create a giant polymorphic financial transaction table that makes
+accounting unclear.
+
+------------------------------------------------------------------------
+
+# 23. Critical business rules and edge cases
+
+Implement and test all of the following:
+
+1.  Historical rent charges keep the rent amount that applied when
+    generated.
+2.  Changing contract rent does not alter old charges.
+3.  A charge cannot be generated twice for the same contract and month.
+4.  Partial rent payments calculate the remaining balance correctly.
+5.  Voided payments do not count toward balances.
+6.  Overdue status depends on due date and remaining balance.
+7.  A payment must not silently create a negative balance.
+8.  Meter consumption cannot be negative.
+9.  First meter reading does not invent previous consumption.
+10. Meter readings are chronological.
+11. Utility bills and utility payments are separate.
+12. Utility bills are not double-counted in cash flow when paid.
+13. Expense categories are dynamic and reusable across properties.
+14. Archiving a category does not remove old expenses.
+15. An expense may be Paid while its amount is unknown.
+16. Unknown expense amount is null, not zero.
+17. Unknown amounts do not contribute to totals or averages.
+18. Entering an amount later does not silently change payment status.
+19. Unknown-amount expense records still appear in counts and lists.
+20. Historical tenant and property records remain available.
+21. Document upload does not imply payment.
+22. Deleting/archiving entities must not orphan financial history.
+23. Report date filters use clearly defined date fields (payment date
+    versus invoice/charge date).
+24. Cash-basis and obligation-basis figures are labeled separately.
+25. Backup includes database and documents.
+26. Restore rejects malicious archive paths.
+27. All financial writes use database transactions when multiple records
+    are affected.
+28. User-visible errors are understandable and do not leak stack traces
+    or secrets.
+
+------------------------------------------------------------------------
+
+# 24. Development phases
+
+Implement in the following order. Each phase must end with tests and a
+working application.
+
+## Phase 1 --- Project foundation
+
+-   Inspect repository.
+-   Set up latest compatible Laravel.
+-   Configure Blade, Livewire, Tailwind, Vite.
+-   Configure SQLite.
+-   Configure authentication with no public registration.
+-   Create application shell and responsive navigation.
+-   Set up localization and MAD formatting.
+-   Add Pint and tests.
+-   Create README and `.env.example`.
+
+## Phase 2 --- Database and core entities
+
+-   Design migrations and Eloquent relationships.
+-   Properties/buildings and units.
+-   Tenants.
+-   Rental contracts.
+-   Factories and realistic development seeders.
+-   CRUD screens, filters, detail pages.
+-   Archival behavior.
+
+## Phase 3 --- Rent accounting
+
+-   Rent charge generation and preview.
+-   Duplicate prevention.
+-   Rent payment records.
+-   Partial payment logic.
+-   Balance/status services.
+-   Payment history.
+-   Audit trail.
+-   Tests for rent calculations.
+
+## Phase 4 --- Utilities
+
+-   Electricity meters/readings.
+-   Water meters/readings.
+-   Previous reading and consumption logic.
+-   Utility bills.
+-   Utility payments.
+-   Outstanding balance and status logic.
+-   Consumption charts.
+-   Tests for chronology and balances.
+
+## Phase 5 --- General expenses
+
+-   Dynamic expense categories.
+-   Add category inline.
+-   Category archive/restore.
+-   General expense CRUD.
+-   Nullable/unknown amount.
+-   Paid checkbox independent of amount.
+-   Payment date and payment metadata.
+-   Optional partial expense payment ledger if implemented.
+-   Tests for paid unknown amount and totals.
+
+## Phase 6 --- Documents
+
+-   Private file storage.
+-   Secure uploads and downloads.
+-   Document metadata and links.
+-   PDF/image previews.
+-   Receipt and contract attachment flows.
+-   Upload security tests.
+
+## Phase 7 --- Dashboard and reports
+
+-   Portfolio KPIs.
+-   Property filters.
+-   Rent reports.
+-   Utility reports.
+-   Expense reports.
+-   Cash versus obligation basis.
+-   Charts.
+-   Unknown-amount counts.
+-   Performance/query optimization.
+
+## Phase 8 --- Exports
+
+-   Excel.
+-   CSV.
+-   PDF.
+-   Date and property filters.
+-   Correct MAD formatting.
+-   Export tests.
+
+## Phase 9 --- Backup and restore
+
+-   Database and document archive.
+-   Manifest.
+-   Validation.
+-   Safety backup before restore.
+-   Restore process.
+-   Tests.
+
+## Phase 10 --- Final quality assurance
+
+-   End-to-end workflows.
+-   Security review.
+-   Responsive testing.
+-   Accessibility basics.
+-   Performance review.
+-   Empty/error/loading states.
+-   README completion.
+-   Verify all definition-of-done requirements.
+
+------------------------------------------------------------------------
+
+# 25. Required automated tests
+
+At minimum, write tests for:
+
+## Authentication and access
+
+-   Guest cannot access private routes.
+-   No public registration route.
+-   Authenticated owner can access application.
+
+## Properties and contracts
+
+-   Create property and unit.
+-   Create tenant.
+-   Create contract.
+-   Prevent overlapping active contracts.
+-   Archive without losing history.
+
+## Rent
+
+-   Generate monthly charge.
+-   Prevent duplicate generation.
+-   Preserve historical rent amount after contract rent change.
+-   Full payment.
+-   Partial payment.
+-   Multiple payments.
+-   Overdue calculation.
+-   Voided payment excluded.
+-   Overpayment handling.
+
+## Utilities
+
+-   First meter reading.
+-   Valid consumption.
+-   Reject decreasing reading.
+-   Reject duplicate reading.
+-   Chronological reading enforcement.
+-   Utility bill with no reading.
+-   Reading with no bill.
+-   Partial utility payment.
+-   Utility outstanding balance.
+-   Voided utility payment excluded.
+
+## Expenses
+
+-   Create custom category.
+-   Rename and archive category.
+-   Create expense with known amount and paid status.
+-   Create expense with unknown amount and paid status.
+-   Create expense with unknown amount and unpaid status.
+-   Unknown amount excluded from totals.
+-   Unknown amount included in record counts.
+-   Enter amount later without changing status.
+-   Category remains linked after rename.
+-   Archived category does not erase history.
+
+## Documents
+
+-   Reject invalid file types.
+-   Reject oversized uploads.
+-   Authorized document download.
+-   Unauthorized access denied.
+-   Safe filename generation.
+
+## Reports and exports
+
+-   Cash-basis totals.
+-   Obligation-basis totals.
+-   No double counting.
+-   Date filters.
+-   Property filters.
+-   Unknown amounts handled correctly.
+-   Export contents and formatting.
+
+## Backup
+
+-   Backup includes database and documents.
+-   Restore validates manifest.
+-   Restore rejects path traversal.
+-   Restore failure does not corrupt existing data.
+
+------------------------------------------------------------------------
+
+# 26. Definition of done
+
+The system is complete only when the owner can:
+
+1.  Log in securely.
+2.  Create multiple properties/buildings and rental units.
+3.  Add and archive tenants.
+4.  Create and manage rental contracts.
+5.  Generate monthly rent charges.
+6.  Record full and partial rent payments.
+7.  View paid, partially paid, unpaid, and overdue rent.
+8.  Change rent for future periods without rewriting history.
+9.  Register multiple electricity meters.
+10. Register multiple water meters.
+11. Enter readings and calculate consumption.
+12. View reading history and charts.
+13. Record electricity and water invoices.
+14. Record full and partial utility payments.
+15. Create unlimited custom expense categories.
+16. Add expenses under any category.
+17. Mark an expense paid even when its amount is unknown.
+18. Record payment dates and references.
+19. Enter unknown amounts later without losing payment status.
+20. Upload, preview, and download receipts and contracts securely.
+21. Record maintenance and other expenses.
+22. View portfolio and per-property financial dashboards.
+23. View monthly and yearly reports.
+24. Distinguish cash flow from billed/obligation figures.
+25. Export Excel, CSV, and PDF reports.
+26. Back up database and documents.
+27. Restore a validated backup safely.
+28. Restart the application without losing data.
+
+------------------------------------------------------------------------
+
+# 27. Required final deliverables
+
+Provide:
+
+-   Complete Laravel source code.
+-   Composer and frontend dependency manifests.
+-   Database migrations.
+-   Eloquent models and relationships.
+-   Seeders and factories.
+-   Controllers, Livewire components, services, actions, policies, and
+    requests.
+-   Blade views and reusable UI components.
+-   Automated tests.
+-   Export implementation.
+-   Secure document storage implementation.
+-   Backup and restore implementation.
+-   `.env.example`.
+-   `README.md`.
+-   Installation and startup instructions.
+-   Database migration instructions.
+-   Test instructions.
+-   Backup/restore instructions.
+-   Notes about deployment and moving from SQLite to MySQL if needed.
+
+The README must explain how to install dependencies, configure the
+environment, generate the app key, migrate the database, create the
+initial owner account, build frontend assets, and run the application.
+
+Do not include real credentials or secrets.
+
+------------------------------------------------------------------------
+
+# 28. First action
+
+Start now:
+
+1.  Inspect the project directory.
+2.  Report the detected environment and existing files.
+3.  Present a concise implementation plan based on this specification.
+4.  Identify any compatibility issue with the chosen Laravel/PHP/package
+    versions.
+5.  Begin Phase 1.
+6.  Do not stop after producing a plan or a visual mockup. Implement,
+    run, test, and verify the foundation.
+
+Keep this document as the authoritative requirements reference
+throughout development. If a future user instruction changes a
+requirement, update the implementation and relevant documentation
+without losing historical data.
