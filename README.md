@@ -123,6 +123,36 @@ Build production assets with:
 npm run build
 ```
 
+## Core modules
+
+Phase 2 introduces the property portfolio:
+
+- **Properties and units** — create, view, edit and archive buildings or
+  standalone properties, then manage their rentable units. Property detail
+  pages show the current tenant of every unit and a monthly rent summary.
+- **Tenants** — create, view, edit and archive tenants, with their full
+  contract history on the detail page.
+- **Rental contracts** — link a tenant to a unit, record rent, deposit, due
+  day and dates, then activate, complete or terminate the contract. Contract
+  lists are searchable and filterable by status.
+
+Records are archived instead of deleted so history is preserved. A property,
+unit or tenant cannot be archived while an active contract exists. Two active
+contracts covering the same unit require an explicit overlap confirmation.
+
+## Demo data
+
+In the local and development environments, seed a realistic example portfolio
+with:
+
+```bash
+php artisan db:seed
+```
+
+The demo seeder creates three properties, six units, four tenants and five
+contracts in different statuses. It is idempotent and never creates the owner
+account. It is not run in production or test environments.
+
 ## Tests and quality checks
 
 ```bash
@@ -183,10 +213,15 @@ Back up the SQLite database before switching if it already contains data.
 
 ## Project status
 
-Phase 1 (foundation) is implemented: authentication cleanup, single-owner
-bootstrap, French localization, navigation shell, dashboard, money utilities and
-the first test suite. Property, tenant, contract, rent, utility, expense,
-document, reporting, export and backup modules are added in later phases.
+Phases 1 and 2 are implemented:
+
+- foundation: single-owner authentication, French localization, navigation
+  shell, dashboard and money utilities;
+- core entities: properties, units, tenants and rental contracts with
+  archival, search, filters, detail pages and overlap protection.
+
+Rent charges, payments, utilities, expenses, documents, reports, exports and
+backups are added in later phases.
 
 The authoritative requirements live in
 `docs/OPENCODE_PROPERTY_MANAGER_SPEC.md`.

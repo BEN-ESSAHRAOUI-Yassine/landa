@@ -23,7 +23,7 @@ return [
                 [
                     'label' => 'navigation.properties',
                     'route' => 'properties.index',
-                    'match' => 'properties.*',
+                    'match' => 'properties.*|units.*',
                     'icon' => 'building-office-2',
                 ],
                 [
@@ -145,6 +145,20 @@ return [
 
     'titles' => [
         'dashboard' => 'navigation.dashboard',
+        'properties.index' => 'navigation.properties',
+        'properties.create' => 'properties.create',
+        'properties.show' => 'properties.show',
+        'properties.edit' => 'properties.edit',
+        'units.create' => 'units.create',
+        'units.edit' => 'units.edit',
+        'tenants.index' => 'navigation.tenants',
+        'tenants.create' => 'tenants.create',
+        'tenants.show' => 'tenants.show',
+        'tenants.edit' => 'tenants.edit',
+        'contracts.index' => 'navigation.contracts',
+        'contracts.create' => 'contracts.create',
+        'contracts.show' => 'contracts.show',
+        'contracts.edit' => 'contracts.edit',
         'profile.edit' => 'common.profile',
         'appearance.edit' => 'common.appearance',
         'security.edit' => 'common.security',
