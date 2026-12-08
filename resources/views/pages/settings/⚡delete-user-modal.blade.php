@@ -1,13 +1,11 @@
 <?php
 
-use App\Concerns\PasswordValidationRules;
+use App\Concerns\PasswordRules;
 use App\Livewire\Actions\Logout;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
 new class extends Component {
-    use PasswordValidationRules;
-
     public string $password = '';
 
     /**
@@ -16,7 +14,7 @@ new class extends Component {
     public function deleteUser(Logout $logout): void
     {
         $this->validate([
-            'password' => $this->currentPasswordRules(),
+            'password' => PasswordRules::current(),
         ]);
 
         tap(Auth::user(), $logout(...))->delete();

@@ -1309,3 +1309,96 @@ Keep this document as the authoritative requirements reference
 throughout development. If a future user instruction changes a
 requirement, update the implementation and relevant documentation
 without losing historical data.
+
+------------------------------------------------------------------------
+
+# 29. Implementation decisions (Phase 1)
+
+The following decisions were made while implementing the foundation and
+are part of the project requirements from this point on.
+
+## 29.1 Runtime and packages
+
+-   The application uses the installed stack: Laravel 13, Livewire 4,
+    Flux UI 2 (free components only), Fortify and Pest 4.
+-   No dependency is added unless it is required and explicitly
+    approved. In particular, the optional PHP `intl` extension is not
+    required.
+
+## 29.2 Single-owner authentication
+
+-   Public registration is disabled. `config/fortify.php` enables only
+    two-factor authentication and passkeys.
+-   Email verification, password reset by email and the related routes,
+    views and actions are removed. Mail uses the `log` mailer.
+-   The owner account is created or updated with
+    `php artisan app:create-owner`. The command accepts `--name`,
+    `--email`, `--password` and `--force`, and falls back to `OWNER_NAME`,
+    `OWNER_EMAIL` and `OWNER_PASSWORD` from the environment.
+-   Passwords must contain at least 12 characters, with letters and
+    digits. After the first login, the owner changes the password from
+    Settings → Security.
+-   The first owner created by the command is marked as verified; the
+    `email_verified_at` column is kept for compatibility but verification
+    is no longer part of the login flow.
+
+## 29.3 Localization, time zone and direction
+
+-   French (`fr`) is the default interface and application locale.
+-   English (`en`) is the fallback locale.
+-   Arabic (`ar`) is prepared as a future right-to-left locale; layouts
+    emit the matching `dir` attribute from `config/property.php`.
+-   The application time zone is `Africa/Casablanca`.
+-   French translations live in `lang/fr.json` and the `lang/fr/`
+    directory (navigation, dashboard, validation, authentication and
+    common strings). English translations are kept in `lang/en/`.
+
+## 29.4 Money
+
+-   All monetary values are stored as integer centimes.
+-   `App\Support\Money` handles parsing, formatting and arithmetic
+    without floating point values and without `NumberFormatter`.
+-   Display uses the `DH` symbol, a comma decimal separator and a narrow
+    no-break space as the thousands separator. Reports and exports use
+    `MAD` as the currency code.
+-   A `null` amount is displayed as an explicit "Montant inconnu" label
+    rather than as zero.
+
+## 29.5 Navigation and shell
+
+-   `config/navigation.php` is the single source of truth for the five
+    navigation groups and all fifteen modules required by the
+    specification.
+-   Modules that do not have a route yet are rendered as disabled entries
+    with a "Bientôt" badge and explain that they will arrive in a later
+    phase. No link points to a missing route.
+-   Page titles are resolved from the current route name through the
+    `titles` map in `config/navigation.php`.
+-   Domain screens use class-based Livewire components in
+    `app/Livewire/<Domain>/` with views in `resources/views/livewire/`.
+    Starter-kit authentication and settings screens remain single-file
+    Livewire components.
+-   The application starts in the light theme. Dark mode remains
+    available from the appearance settings; the hard-coded dark class was
+    removed from the layouts.
+
+## 29.6 Dashboard
+
+-   Phase 1 displays an honest welcome and system-status dashboard: owner
+    email, database driver, currency, time zone, language and private
+    document storage.
+-   Real financial indicators are deferred until the property, tenant and
+    contract modules exist (Phase 7).
+-   The empty state explains that indicators will appear once data is
+    recorded, instead of showing invented figures.
+
+## 29.7 Verification
+
+-   Every phase must pass the Pest suite, Pint, PHPStan and the
+    production frontend build before it is considered complete.
+-   Behaviour changes receive regression tests. Registration, password
+    reset and email verification routes are tested as unavailable, not
+    only skipped.
+-   `README.md` documents installation, owner creation, development,
+    testing, deployment and the SQLite-to-MySQL migration path.
+
