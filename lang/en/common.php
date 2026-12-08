@@ -2,7 +2,7 @@
 
 return [
 
-    'amount_unknown' => 'Amount unknown',
+    'amount_unknown' => 'Unknown amount',
     'amount_unknown_short' => 'Unknown',
     'currency' => 'MAD',
     'menu' => 'Menu',
@@ -16,5 +16,25 @@ return [
     'cancel' => 'Cancel',
     'confirm' => 'Confirm',
     'save' => 'Save',
+    'create' => 'Create',
+    'edit' => 'Edit',
+    'view' => 'View',
+    'back' => 'Back',
+    'search' => 'Search',
+    'reset' => 'Reset',
+    'filter' => 'Filter',
+    'filters' => 'Filters',
+    'status' => 'Status',
+    'actions' => 'Actions',
+    'all' => 'All',
+    'none' => 'None',
+    'notes' => 'Notes',
+    'description' => 'Description',
+    'archive' => 'Archive',
+    'restore' => 'Restore',
+    'archived' => 'Archived',
+    'active' => 'Active',
+    'no_results' => 'No results.',
+    'required_fields' => 'Fields marked with an asterisk are required.',
 
 ];

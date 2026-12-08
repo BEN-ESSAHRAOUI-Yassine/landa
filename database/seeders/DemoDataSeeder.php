@@ -1,0 +1,158 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\ContractStatus;
+use App\Enums\PaymentFrequency;
+use App\Enums\PropertyType;
+use App\Models\Property;
+use App\Models\RentalContract;
+use App\Models\Tenant;
+use App\Models\Unit;
+use Illuminate\Database\Seeder;
+
+/**
+ * Realistic development data for the core entities.
+ *
+ * This seeder is only called automatically in the local environment. It
+ * never creates the owner account, which must be created explicitly with
+ * `php artisan app:create-owner`.
+ */
+class DemoDataSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $alAmal = $this->property(
+            name: 'Résidence Al Amal',
+            type: PropertyType::Building,
+            address: '12 rue Ibn Battouta, Maârif',
+            city: 'Casablanca',
+            postalCode: '20250',
+            description: 'Immeuble de quatre appartements proche du centre-ville.',
+        );
+
+        $villa = $this->property(
+            name: 'Villa Bouskoura',
+            type: PropertyType::House,
+            address: 'Route de Bouskoura, lot 28',
+            city: 'Casablanca',
+            postalCode: '27182',
+            description: 'Villa avec jardin, louée en entier.',
+        );
+
+        $local = $this->property(
+            name: 'Local commercial Maârif',
+            type: PropertyType::CommercialSpace,
+            address: '45 boulevard Zerktouni',
+            city: 'Casablanca',
+            postalCode: '20100',
+            description: 'Local commercial en rez-de-chaussée.',
+        );
+
+        $apartmentOne = $this->unit($alAmal, 'Appartement 1', '1', 450000, 'Appartement lumineux de 85 m².');
+        $apartmentTwo = $this->unit($alAmal, 'Appartement 2', '2', 520000, 'Appartement de 95 m² avec balcon.');
+        $apartmentThree = $this->unit($alAmal, 'Appartement 3', '3', 380000, 'Appartement de 70 m².');
+        $apartmentFour = $this->unit($alAmal, 'Appartement 4', '4', 410000, 'Appartement de 75 m², actuellement vacant.');
+        $villaUnit = $this->unit($villa, 'Villa entière', null, 1200000, 'Villa de 220 m² avec jardin.');
+        $shop = $this->unit($local, 'Local principal', '0', 800000, 'Surface commerciale de 60 m².');
+
+        $yassine = $this->tenant('Yassine El Amrani', '+212661234567', 'yassine.elamrani@example.com', 'Contact principal');
+        $salma = $this->tenant('Salma Benali', '+212662345678', 'salma.benali@example.com');
+        $karim = $this->tenant('Karim Haddad', '+212663456789', null, 'Ancien locataire');
+        $nadia = $this->tenant('Nadia Cherkaoui', '+212664567890', 'nadia.cherkaoui@example.com');
+
+        $this->contract($apartmentOne, $yassine, '2024-09-01', null, 450000, 900000, ContractStatus::Active);
+        $this->contract($apartmentTwo, $salma, '2025-01-15', null, 520000, 1040000, ContractStatus::Active);
+        $this->contract($apartmentThree, $karim, '2023-06-01', '2024-05-31', 380000, null, ContractStatus::Completed);
+        $this->contract($villaUnit, $nadia, '2025-03-01', null, 1200000, 2400000, ContractStatus::Active);
+        $this->contract($shop, $yassine, now()->addMonth()->startOfMonth()->toDateString(), null, 800000, null, ContractStatus::Draft);
+
+        $apartmentFour->syncStatusFromContracts();
+        $shop->syncStatusFromContracts();
+    }
+
+    private function property(
+        string $name,
+        PropertyType $type,
+        string $address,
+        string $city,
+        string $postalCode,
+        string $description,
+    ): Property {
+        return Property::query()->firstOrCreate(
+            ['name' => $name],
+            [
+                'type' => $type,
+                'address' => $address,
+                'city' => $city,
+                'postal_code' => $postalCode,
+                'description' => $description,
+            ],
+        );
+    }
+
+    private function unit(
+        Property $property,
+        string $name,
+        ?string $floor,
+        int $monthlyRentCentimes,
+        string $description,
+    ): Unit {
+        return Unit::query()->firstOrCreate(
+            [
+                'property_id' => $property->id,
+                'name' => $name,
+            ],
+            [
+                'floor' => $floor,
+                'monthly_rent_centimes' => $monthlyRentCentimes,
+                'description' => $description,
+            ],
+        );
+    }
+
+    private function tenant(string $fullName, string $phone, ?string $email, ?string $notes = null): Tenant
+    {
+        return Tenant::query()->firstOrCreate(
+            ['phone' => $phone],
+            [
+                'full_name' => $fullName,
+                'email' => $email,
+                'notes' => $notes,
+            ],
+        );
+    }
+
+    private function contract(
+        Unit $unit,
+        Tenant $tenant,
+        string $startDate,
+        ?string $endDate,
+        int $monthlyRentCentimes,
+        ?int $depositCentimes,
+        ContractStatus $status,
+    ): RentalContract {
+        $existing = RentalContract::query()
+            ->where('unit_id', $unit->id)
+            ->where('tenant_id', $tenant->id)
+            ->whereDate('start_date', $startDate)
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        return RentalContract::create([
+            'unit_id' => $unit->id,
+            'tenant_id' => $tenant->id,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'monthly_rent_centimes' => $monthlyRentCentimes,
+            'deposit_centimes' => $depositCentimes,
+            'due_day' => 5,
+            'payment_frequency' => PaymentFrequency::Monthly,
+            'status' => $status,
+            'overlap_confirmed' => false,
+        ]);
+    }
+}

@@ -1402,3 +1402,98 @@ are part of the project requirements from this point on.
 -   `README.md` documents installation, owner creation, development,
     testing, deployment and the SQLite-to-MySQL migration path.
 
+------------------------------------------------------------------------
+
+# 30. Implementation decisions (Phase 2)
+
+These decisions define the core entities and are part of the project
+requirements from this point on.
+
+## 30.1 Domain model
+
+-   `properties` represent a building or a standalone property. `units`
+    are the rentable units inside a property. A standalone property may
+    simply have one unit.
+-   Property types are `apartment`, `house`, `commercial_space`,
+    `office`, `building` and `other`.
+-   Unit statuses are `vacant`, `occupied` and `inactive`.
+-   `tenants` are independent records linked to units through contracts,
+    never directly to a property.
+-   `rental_contracts` link one tenant to one unit. They snapshot the
+    monthly rent in centimes, an optional deposit in centimes, the due
+    day (1--28) and the payment frequency (`monthly` for now).
+-   Contract statuses are `draft`, `active`, `completed` and
+    `terminated`. Termination stores `terminated_at` and
+    `termination_reason`; completing keeps the end date.
+-   A property has a reserved `photo_path` column, but photo and document
+    uploads are implemented with the document module in Phase 6.
+
+## 30.2 Archival instead of deletion
+
+-   Properties and tenants use an `archived_at` timestamp. Units use the
+    `inactive` status. The interface never offers a hard delete.
+-   Archiving a property, unit or tenant is refused while it has an
+    active contract. The owner must complete or terminate the contract
+    first.
+-   Archived records remain reachable through the status filters and
+    detail pages, and can be restored. Financial and contract history is
+    never destroyed.
+-   Contracts are never deleted from the interface. They are completed or
+    terminated so their history stays available.
+
+## 30.3 Contracts, overlaps and occupancy
+
+-   Two active contracts overlap when they belong to the same unit and
+    their date ranges intersect. A null end date means open-ended.
+-   Draft, completed and terminated contracts never block another
+    contract.
+-   Saving or activating an overlapping active contract requires the
+    explicit `overlap_confirmed` flag. Without it, validation fails with
+    a clear message. The flag is reset when the contract is completed.
+-   Activating a draft contract performs the overlap check again.
+-   A unit becomes `occupied` when an active contract covers the current
+    date, and `vacant` otherwise. Units can be manually set `inactive`,
+    which also removes them from new contract forms.
+-   Activated, completed, terminated, edited and deleted contracts
+    synchronize the unit status automatically.
+
+## 30.4 Screens and behaviour
+
+-   Routes: `properties.index/create/show/edit`,
+    `properties/{property}/units/create`, `units/{unit}/edit`,
+    `tenants.index/create/show/edit` and
+    `contracts.index/create/show/edit`.
+-   Lists provide search, type/status filters and pagination. Archived
+    records are hidden by default.
+-   Detail pages show the property summary (unit counts, active monthly
+    rent), the units with their current tenant, the tenant contract
+    history and the contract details.
+-   Amounts entered as text are parsed by `App\Support\Money`. Invalid or
+    negative values are rejected instead of being stored as zero.
+-   Creating a contract from a tenant or unit page pre-fills the related
+    record; selecting a unit pre-fills its default rent.
+-   Contract screens expose activation, completion and termination with
+    a date and reason. Termination cannot predate the contract start.
+-   The property summary uses the rent of active contracts covering
+    today. Rent charges, payments and balances are implemented in
+    Phase 3.
+
+## 30.5 Development data
+
+-   `DemoDataSeeder` creates a small, realistic Moroccan portfolio with
+    three properties, six units, four tenants and five contracts in
+    different statuses.
+-   `DatabaseSeeder` calls it only in the `local` and `development`
+    environments. The seeder is idempotent and never creates the owner
+    account.
+
+## 30.6 Verification
+
+-   Tests cover property, unit, tenant and contract creation, validation,
+    editing, search and filters, archival rules, overlap prevention and
+    confirmation, activation, completion, termination, unit occupancy
+    synchronization, the development seeder and access to every core
+    screen.
+-   As in Phase 1, a phase is complete only when the Pest suite, Pint,
+    PHPStan and the production frontend build all pass.
+

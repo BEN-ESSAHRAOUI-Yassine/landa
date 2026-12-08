@@ -17,3 +17,9 @@ test('the public registration routes do not exist', function () {
 test('the root url redirects to the dashboard', function () {
     $this->get('/')->assertRedirect('/dashboard');
 });
+
+test('guests are redirected to login from the core module screens', function () {
+    foreach (['properties.index', 'tenants.index', 'contracts.index'] as $route) {
+        $this->get(route($route))->assertRedirect(route('login'));
+    }
+});
