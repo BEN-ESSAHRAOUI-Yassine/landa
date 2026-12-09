@@ -6,6 +6,7 @@ use App\Livewire\Properties;
 use App\Livewire\Rent;
 use App\Livewire\Tenants;
 use App\Livewire\Units;
+use App\Livewire\Utilities;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -33,6 +34,21 @@ Route::middleware(['auth'])->group(function () {
     Route::livewire('rent', Rent\Index::class)->name('rent.index');
     Route::livewire('rent/generate', Rent\Generate::class)->name('rent.generate');
     Route::livewire('rent/{charge}', Rent\Show::class)->name('rent.show');
+
+    Route::livewire('electricity', Utilities\Meters\Index::class)->name('electricity.index');
+    Route::livewire('electricity/meters/create', Utilities\Meters\Form::class)->name('electricity.meters.create');
+    Route::livewire('electricity/meters/{meter}', Utilities\Meters\Show::class)->name('electricity.meters.show');
+    Route::livewire('electricity/meters/{meter}/edit', Utilities\Meters\Form::class)->name('electricity.meters.edit');
+
+    Route::livewire('water', Utilities\Meters\Index::class)->name('water.index');
+    Route::livewire('water/meters/create', Utilities\Meters\Form::class)->name('water.meters.create');
+    Route::livewire('water/meters/{meter}', Utilities\Meters\Show::class)->name('water.meters.show');
+    Route::livewire('water/meters/{meter}/edit', Utilities\Meters\Form::class)->name('water.meters.edit');
+
+    Route::livewire('utility-bills', Utilities\Bills\Index::class)->name('utility-bills.index');
+    Route::livewire('utility-bills/create', Utilities\Bills\Form::class)->name('utility-bills.create');
+    Route::livewire('utility-bills/{bill}', Utilities\Bills\Show::class)->name('utility-bills.show');
+    Route::livewire('utility-bills/{bill}/edit', Utilities\Bills\Form::class)->name('utility-bills.edit');
 });
 
 require __DIR__.'/settings.php';

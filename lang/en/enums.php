@@ -47,4 +47,27 @@ return [
         'void' => 'Void',
     ],
 
+    'utility_types' => [
+        'electricity' => 'Electricity',
+        'water' => 'Water',
+    ],
+
+    'utility_meter_statuses' => [
+        'active' => 'Active',
+        'inactive' => 'Inactive',
+    ],
+
+    'utility_bill_statuses' => [
+        'unpaid' => 'Unpaid',
+        'partially_paid' => 'Partially paid',
+        'paid' => 'Paid',
+        'overdue' => 'Overdue',
+        'unknown_amount' => 'Unknown amount',
+    ],
+
+    'utility_payment_statuses' => [
+        'valid' => 'Valid',
+        'void' => 'Void',
+    ],
+
 ];

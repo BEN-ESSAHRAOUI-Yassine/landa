@@ -69,6 +69,22 @@ class Unit extends Model
     }
 
     /**
+     * @return HasMany<UtilityMeter, $this>
+     */
+    public function utilityMeters(): HasMany
+    {
+        return $this->hasMany(UtilityMeter::class);
+    }
+
+    /**
+     * @return HasMany<UtilityBill, $this>
+     */
+    public function utilityBills(): HasMany
+    {
+        return $this->hasMany(UtilityBill::class);
+    }
+
+    /**
      * @return HasOne<RentalContract, $this>
      */
     public function currentContract(): HasOne

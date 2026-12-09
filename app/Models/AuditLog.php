@@ -87,6 +87,10 @@ class AuditLog extends Model
 
     public function label(): string
     {
+        if (str_starts_with($this->action, 'meter_reading.') || str_starts_with($this->action, 'utility_payment.')) {
+            return __('utilities.audit.actions.'.$this->action);
+        }
+
         return __('rent.audit.actions.'.$this->action);
     }
 }
