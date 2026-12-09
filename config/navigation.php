@@ -183,6 +183,7 @@ return [
         'documents.create' => 'documents.upload',
         'documents.show' => 'documents.document_details',
         'documents.edit' => 'documents.edit_document',
+        'reports.index' => 'navigation.reports',
         'profile.edit' => 'common.profile',
         'appearance.edit' => 'common.appearance',
         'security.edit' => 'common.security',

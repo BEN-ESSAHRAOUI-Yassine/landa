@@ -193,6 +193,22 @@ Phase 6 introduces documents:
   utility bill and expense pages. Deletion requires confirmation and writes an
   audit entry.
 
+Phase 7 introduces the dashboard and financial reports:
+
+- **Portfolio dashboard** — real KPIs for properties, occupied and vacant units,
+  active contracts, expected and collected rent, outstanding balances, utility
+  payments, expenses, net cash flow, collection rate and unknown-amount counts.
+  Month, quarter or year presets and a property filter drive every figure.
+- **Cash and obligation bases** — cash figures use validated payment dates;
+  obligation and invoice figures use charge months and bill issue dates. The two
+  bases are labelled separately and never mixed.
+- **Reports** — rent, utility, expense, property-performance and annual reports
+  with per-property, per-tenant, per-category and monthly breakdowns, collection
+  rate, outstanding balances, real consumption and unknown-amount handling.
+- **Charts and activity lists** — charts are rendered from filtered database
+  data, with recent payments, expenses, documents, overdue rent, unpaid utility
+  bills and upcoming due dates on the dashboard.
+
 ## Demo data
 
 In the local and development environments, seed a realistic example portfolio
@@ -274,7 +290,7 @@ Back up the SQLite database before switching if it already contains data.
 
 ## Project status
 
-Phases 1, 2, 3, 4, 5 and 6 are implemented:
+Phases 1, 2, 3, 4, 5, 6 and 7 are implemented:
 
 - foundation: single-owner authentication, French localization, navigation
   shell, dashboard and money utilities;
@@ -290,9 +306,12 @@ Phases 1, 2, 3, 4, 5 and 6 are implemented:
   metadata, filters, totals that exclude unknown amounts and an audit trail;
 - documents: private uploads, secure downloads and previews, metadata and
   record links, attachment panels on related pages, search, filters, deletion
-  with confirmation and an audit trail.
+  with confirmation and an audit trail;
+- dashboard and reports: portfolio KPIs, cash versus obligation bases, rent,
+  utility, expense, performance and annual reports, real charts and activity
+  lists.
 
-Reports, exports and backups are added in later phases.
+Exports and backups are added in later phases.
 
 The authoritative requirements live in
 `docs/OPENCODE_PROPERTY_MANAGER_SPEC.md`.
