@@ -82,4 +82,32 @@ return [
         'other' => 'Autre',
     ],
 
+    'payment_component_kinds' => [
+        'rent' => 'Loyer',
+        'water' => 'Eau incluse',
+        'electricity' => 'Électricité incluse',
+        'internet' => 'Internet',
+        'maintenance' => 'Entretien',
+        'other' => 'Autre',
+    ],
+
+    'bill_allocation_methods' => [
+        'equal' => 'Part égale',
+        'percentage' => 'Pourcentage',
+        'fixed' => 'Montant fixe',
+        'custom' => 'Personnalisé',
+    ],
+
+    'tenant_payment_statuses' => [
+        'valid' => 'Valide',
+        'void' => 'Annulé',
+    ],
+
+    'bill_allocation_statuses' => [
+        'unpaid' => 'Impayé',
+        'partially_paid' => 'Partiellement payé',
+        'paid' => 'Payé',
+        'overdue' => 'En retard',
+    ],
+
 ];

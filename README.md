@@ -123,7 +123,31 @@ Build production assets with:
 npm run build
 ```
 
+## Financial model
+
+The application does not generate rent obligations automatically. The landlord
+controls the financial records through three separate concepts:
+
+- **Tenant payments** — money actually received, optionally split into
+  components (rent, included water/electricity, internet, maintenance, other).
+  Components classify the same money and never add to it.
+- **Bills** — actual supplier/property expenses, with an optional amount
+  (unknown amounts are `NULL`), category, supplier, period and due date.
+- **Bill allocations** — charges explicitly assigned to selected tenants, with
+  equal, percentage, fixed or custom shares. Allocations may be paid in several
+  installments through tenant payment components.
+
+Included utility contributions never create automatic debts, supplier bills and
+tenant allocations are reported separately, and no report double-counts a
+payment or a bill. Monetary columns use `decimal(14,2)` MAD with exact
+`bcmath` conversion.
+
 ## Core modules
+
+> **Note:** the rent, utility-bill and general-expense descriptions in the
+> historical Phase 3–5 sections below were replaced by the flexible financial
+> model above. The current screens are **Tenant payments**, **Bills and
+> expenses**, and **Bill categories**.
 
 Phase 2 introduces the property portfolio:
 
@@ -377,9 +401,10 @@ Phases 1, 2, 3, 4, 5, 6, 7, 8, 9 and 10 are implemented:
   and private documents, validated and safety-backed restore, download and
   deletion, with off-site storage guidance.
 
-All phases, including final quality assurance, are implemented. The full Pest
-suite, Pint, PHPStan and the production frontend build pass, and the main
-workflows were exercised in a real browser.
+All phases are implemented, including the Phase 11 flexible financial model
+(tenant payments with breakdowns, universal bills and manual tenant
+allocations). The full Pest suite, Pint, PHPStan and the production frontend
+build pass, and the main workflows were exercised in a real browser.
 
 The authoritative requirements live in
 `docs/OPENCODE_PROPERTY_MANAGER_SPEC.md`.

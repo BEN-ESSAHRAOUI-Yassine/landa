@@ -80,19 +80,11 @@ class Property extends Model
     }
 
     /**
-     * @return HasMany<UtilityBill, $this>
+     * @return HasMany<Bill, $this>
      */
-    public function utilityBills(): HasMany
+    public function bills(): HasMany
     {
-        return $this->hasMany(UtilityBill::class);
-    }
-
-    /**
-     * @return HasMany<Expense, $this>
-     */
-    public function expenses(): HasMany
-    {
-        return $this->hasMany(Expense::class);
+        return $this->hasMany(Bill::class);
     }
 
     /**
@@ -153,7 +145,8 @@ class Property extends Model
         return (int) RentalContract::query()
             ->whereIn('unit_id', $this->units()->select('id'))
             ->covering(today())
-            ->sum('monthly_rent_centimes');
+            ->get(['monthly_rent'])
+            ->sum('monthly_rent');
     }
 
     public function isOccupied(): bool

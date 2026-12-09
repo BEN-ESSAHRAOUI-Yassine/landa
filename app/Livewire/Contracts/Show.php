@@ -90,9 +90,9 @@ class Show extends Component
     public function render(): View
     {
         return view('livewire.contracts.show', [
-            'monthlyRent' => Money::fromCentimes($this->contract->monthly_rent_centimes),
-            'deposit' => $this->contract->deposit_centimes !== null
-                ? Money::fromCentimes($this->contract->deposit_centimes)
+            'monthlyRent' => Money::fromCentimes($this->contract->monthly_rent),
+            'deposit' => $this->contract->deposit !== null
+                ? Money::fromCentimes($this->contract->deposit)
                 : null,
         ]);
     }

@@ -133,7 +133,7 @@
                                 <flux:table.cell>{{ $unit->floor ?: '—' }}</flux:table.cell>
 
                                 <flux:table.cell>
-                                    <x-money :centimes="$unit->monthly_rent_centimes" />
+                                    <x-money :centimes="$unit->monthly_rent" />
                                 </flux:table.cell>
 
                                 <flux:table.cell>

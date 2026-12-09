@@ -104,7 +104,7 @@
                                 </flux:table.cell>
 
                                 <flux:table.cell>
-                                    <x-money :centimes="$contract->monthly_rent_centimes" />
+                                    <x-money :centimes="$contract->monthly_rent" />
                                 </flux:table.cell>
 
                                 <flux:table.cell>
@@ -120,5 +120,51 @@
                 </flux:table>
             </flux:card>
         @endif
+
+        <div class="grid gap-4 xl:grid-cols-2">
+            <flux:card class="p-6">
+                <flux:heading>{{ __('payments.title') }}</flux:heading>
+                <flux:text class="mt-1">{{ __('payments.description') }}</flux:text>
+                @if ($payments->isEmpty())
+                    <flux:text class="mt-3">{{ __('payments.no_payments') }}</flux:text>
+                @else
+                    <ul class="mt-3 divide-y divide-zinc-200 dark:divide-zinc-700">
+                        @foreach ($payments as $payment)
+                            <li class="py-2.5">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="truncate text-sm font-medium">{{ $payment->payment_date->translatedFormat('d M Y') }}</p>
+                                        <p class="truncate text-xs text-zinc-500">{{ $payment->components->map(fn ($component) => $component->kind->label())->implode(', ') ?: __('payments.unclassified') }}</p>
+                                    </div>
+                                    <x-money :centimes="$payment->amount" class="shrink-0 text-sm font-medium" />
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+                <flux:button :href="route('payments.create', ['tenant' => $tenant->id])" wire:navigate size="sm" icon="plus" class="mt-3">{{ __('payments.new_payment') }}</flux:button>
+            </flux:card>
+
+            <flux:card class="p-6">
+                <flux:heading>{{ __('reports.outstanding_allocations') }}</flux:heading>
+                @if ($allocations->isEmpty())
+                    <flux:text class="mt-3">{{ __('bills.no_allocations') }}</flux:text>
+                @else
+                    <ul class="mt-3 divide-y divide-zinc-200 dark:divide-zinc-700">
+                        @foreach ($allocations as $allocation)
+                            <li class="py-2.5">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="truncate text-sm font-medium">{{ $allocation->bill->title }}</p>
+                                        <p class="truncate text-xs text-zinc-500">{{ $allocation->bill->issue_date?->translatedFormat('d M Y') ?? '—' }}</p>
+                                    </div>
+                                    <x-money :centimes="$allocation->balance()" class="shrink-0 text-sm font-medium" />
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </flux:card>
+        </div>
     </div>
 </div>

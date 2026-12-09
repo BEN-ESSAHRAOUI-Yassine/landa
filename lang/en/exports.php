@@ -42,25 +42,18 @@ return [
         'properties' => 'Properties and units',
         'tenants' => 'Tenants',
         'contracts' => 'Rental contracts',
-        'rent_charges' => 'Rent charges',
-        'rent_payments' => 'Rent payments',
-        'utility_meters' => 'Utility meters',
-        'meter_readings' => 'Meter readings',
-        'utility_bills' => 'Utility bills',
-        'utility_payments' => 'Utility payments',
-        'expense_categories' => 'Expense categories',
-        'expenses' => 'General expenses',
+        'payments' => 'Tenant payments',
+        'payment_components' => 'Payment breakdown',
+        'bills' => 'Bills and expenses',
+        'bill_allocations' => 'Tenant allocations',
         'financial_summary' => 'Financial summary',
     ],
 
     'reports' => [
-        'portfolio_summary' => 'Monthly portfolio summary',
-        'annual_summary' => 'Annual portfolio summary',
-        'property_report' => 'Property report',
-        'tenant_statement' => 'Tenant rent statement',
-        'rent_receipt' => 'Rent receipt',
-        'utility_summary' => 'Utility summary',
-        'expenses_report' => 'Expenses report',
+        'payments_report' => 'Payments received report',
+        'bills_report' => 'Actual expenses report',
+        'outstanding_report' => 'Outstanding balances report',
+        'tenant_statement' => 'Tenant statement',
     ],
 
     'columns' => [
@@ -140,6 +133,14 @@ return [
         'unknown_count' => 'Unknown amounts',
         'receipt_number' => 'Receipt number',
         'owner' => 'Owner',
+        'title_label' => 'Title',
+        'component_label' => 'Label',
+        'component_kind' => 'Component type',
+        'included' => 'Included',
+        'method' => 'Method',
+        'allocated' => 'Allocated',
+        'outstanding' => 'Outstanding',
+        'supplier' => 'Supplier',
     ],
 
     'pdf' => [
@@ -158,6 +159,8 @@ return [
         'utility_intro' => 'Summary of utility invoices, payments, balances and consumption.',
         'expenses_intro' => 'Summary of known-amount expenses. Unknown amounts are counted separately.',
         'by_category' => 'Expenses by category',
+        'summary_intro' => 'Summary of payments received, included contributions, actual expenses and outstanding balances.',
+        'tenant_intro' => 'Statement for :name.',
     ],
 
 ];

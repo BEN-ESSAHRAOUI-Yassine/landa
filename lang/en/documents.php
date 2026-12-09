@@ -80,11 +80,9 @@ return [
     'link_types' => [
         'tenant' => 'Tenant',
         'contract' => 'Rental contract',
-        'rent_charge' => 'Rent charge',
-        'rent_payment' => 'Rent payment',
-        'utility_bill' => 'Utility bill',
-        'utility_payment' => 'Utility payment',
-        'expense' => 'Expense',
+        'tenant_payment' => 'Tenant payment',
+        'bill' => 'Bill',
+        'bill_allocation' => 'Bill allocation',
         'meter_reading' => 'Meter reading',
     ],
 

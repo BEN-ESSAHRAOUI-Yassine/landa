@@ -40,6 +40,8 @@ class Show extends Component
     {
         return view('livewire.tenants.show', [
             'contracts' => $this->tenant->contracts,
+            'payments' => $this->tenant->payments()->with('components')->orderByDesc('payment_date')->limit(20)->get(),
+            'allocations' => $this->tenant->billAllocations()->with('bill')->get(),
         ]);
     }
 

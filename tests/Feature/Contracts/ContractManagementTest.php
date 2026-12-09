@@ -29,7 +29,7 @@ function activeContractOn(Unit $unit, array $attributes = []): RentalContract
 }
 
 test('an owner can create a contract and the unit becomes occupied', function () {
-    $unit = Unit::factory()->create(['monthly_rent_centimes' => 450000]);
+    $unit = Unit::factory()->create(['monthly_rent' => 450000]);
     $tenant = Tenant::factory()->create();
 
     Livewire::test(Form::class)
@@ -47,14 +47,14 @@ test('an owner can create a contract and the unit becomes occupied', function ()
 
     expect($contract->unit_id)->toBe($unit->id)
         ->and($contract->tenant_id)->toBe($tenant->id)
-        ->and($contract->monthly_rent_centimes)->toBe(450000)
-        ->and($contract->deposit_centimes)->toBe(900000)
+        ->and($contract->monthly_rent)->toBe(450000)
+        ->and($contract->deposit)->toBe(900000)
         ->and($contract->status)->toBe(ContractStatus::Active)
         ->and($unit->fresh()->status)->toBe(UnitStatus::Occupied);
 });
 
 test('the contract form pre-fills the rent from the selected unit', function () {
-    $unit = Unit::factory()->create(['monthly_rent_centimes' => 520000]);
+    $unit = Unit::factory()->create(['monthly_rent' => 520000]);
 
     Livewire::test(Form::class)
         ->set('unit_id', $unit->id)
@@ -180,7 +180,7 @@ test('a contract can be edited', function () {
         ->call('save')
         ->assertHasNoErrors();
 
-    expect($contract->fresh()->monthly_rent_centimes)->toBe(400000)
+    expect($contract->fresh()->monthly_rent)->toBe(400000)
         ->and($contract->fresh()->notes)->toBe('Loyer révisé');
 });
 

@@ -4,13 +4,13 @@ use App\Http\Controllers\BackupsController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ExportsController;
 use App\Livewire\Backups;
+use App\Livewire\BillCategories;
+use App\Livewire\Bills;
 use App\Livewire\Contracts;
 use App\Livewire\Dashboard;
 use App\Livewire\Documents;
-use App\Livewire\ExpenseCategories;
-use App\Livewire\Expenses;
+use App\Livewire\Payments;
 use App\Livewire\Properties;
-use App\Livewire\Rent;
 use App\Livewire\Reports;
 use App\Livewire\Tenants;
 use App\Livewire\Units;
@@ -39,9 +39,17 @@ Route::middleware(['auth'])->group(function () {
     Route::livewire('contracts/{contract}', Contracts\Show::class)->name('contracts.show');
     Route::livewire('contracts/{contract}/edit', Contracts\Form::class)->name('contracts.edit');
 
-    Route::livewire('rent', Rent\Index::class)->name('rent.index');
-    Route::livewire('rent/generate', Rent\Generate::class)->name('rent.generate');
-    Route::livewire('rent/{charge}', Rent\Show::class)->name('rent.show');
+    Route::livewire('payments', Payments\Index::class)->name('payments.index');
+    Route::livewire('payments/create', Payments\Form::class)->name('payments.create');
+    Route::livewire('payments/{payment}', Payments\Show::class)->name('payments.show');
+    Route::livewire('payments/{payment}/edit', Payments\Form::class)->name('payments.edit');
+
+    Route::livewire('bills', Bills\Index::class)->name('bills.index');
+    Route::livewire('bills/create', Bills\Form::class)->name('bills.create');
+    Route::livewire('bills/{bill}', Bills\Show::class)->name('bills.show');
+    Route::livewire('bills/{bill}/edit', Bills\Form::class)->name('bills.edit');
+
+    Route::livewire('bill-categories', BillCategories\Index::class)->name('bill-categories.index');
 
     Route::livewire('electricity', Utilities\Meters\Index::class)->name('electricity.index');
     Route::livewire('electricity/meters/create', Utilities\Meters\Form::class)->name('electricity.meters.create');
@@ -52,18 +60,6 @@ Route::middleware(['auth'])->group(function () {
     Route::livewire('water/meters/create', Utilities\Meters\Form::class)->name('water.meters.create');
     Route::livewire('water/meters/{meter}', Utilities\Meters\Show::class)->name('water.meters.show');
     Route::livewire('water/meters/{meter}/edit', Utilities\Meters\Form::class)->name('water.meters.edit');
-
-    Route::livewire('utility-bills', Utilities\Bills\Index::class)->name('utility-bills.index');
-    Route::livewire('utility-bills/create', Utilities\Bills\Form::class)->name('utility-bills.create');
-    Route::livewire('utility-bills/{bill}', Utilities\Bills\Show::class)->name('utility-bills.show');
-    Route::livewire('utility-bills/{bill}/edit', Utilities\Bills\Form::class)->name('utility-bills.edit');
-
-    Route::livewire('expenses', Expenses\Index::class)->name('expenses.index');
-    Route::livewire('expenses/create', Expenses\Form::class)->name('expenses.create');
-    Route::livewire('expenses/{expense}', Expenses\Show::class)->name('expenses.show');
-    Route::livewire('expenses/{expense}/edit', Expenses\Form::class)->name('expenses.edit');
-
-    Route::livewire('expense-categories', ExpenseCategories\Index::class)->name('expense-categories.index');
 
     Route::livewire('documents', Documents\Index::class)->name('documents.index');
     Route::livewire('documents/create', Documents\Form::class)->name('documents.create');

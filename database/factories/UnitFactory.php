@@ -24,7 +24,7 @@ class UnitFactory extends Factory
             'name' => 'Unité '.fake()->unique()->numberBetween(1, 999),
             'floor' => (string) fake()->numberBetween(0, 8),
             'description' => fake()->optional()->sentence(),
-            'monthly_rent_centimes' => fake()->numberBetween(1500, 8000) * 100,
+            'monthly_rent' => fake()->numberBetween(1500, 8000) * 100,
             'status' => UnitStatus::Vacant,
             'notes' => fake()->optional()->sentence(),
         ];
@@ -40,7 +40,7 @@ class UnitFactory extends Factory
     public function withoutRent(): static
     {
         return $this->state(fn (array $attributes): array => [
-            'monthly_rent_centimes' => null,
+            'monthly_rent' => null,
         ]);
     }
 }

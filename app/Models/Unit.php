@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\MoneyCast;
 use App\Enums\ContractStatus;
 use App\Enums\UnitStatus;
 use Database\Factories\UnitFactory;
@@ -19,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string|null $floor
  * @property string|null $description
- * @property int|null $monthly_rent_centimes
+ * @property int|null $monthly_rent
  * @property UnitStatus $status
  * @property string|null $notes
  * @property Carbon|null $created_at
@@ -32,7 +33,7 @@ use Illuminate\Support\Carbon;
     'name',
     'floor',
     'description',
-    'monthly_rent_centimes',
+    'monthly_rent',
     'status',
     'notes',
 ])]
@@ -48,7 +49,7 @@ class Unit extends Model
     {
         return [
             'status' => UnitStatus::class,
-            'monthly_rent_centimes' => 'integer',
+            'monthly_rent' => MoneyCast::class,
         ];
     }
 
@@ -77,19 +78,11 @@ class Unit extends Model
     }
 
     /**
-     * @return HasMany<UtilityBill, $this>
+     * @return HasMany<Bill, $this>
      */
-    public function utilityBills(): HasMany
+    public function bills(): HasMany
     {
-        return $this->hasMany(UtilityBill::class);
-    }
-
-    /**
-     * @return HasMany<Expense, $this>
-     */
-    public function expenses(): HasMany
-    {
-        return $this->hasMany(Expense::class);
+        return $this->hasMany(Bill::class);
     }
 
     /**

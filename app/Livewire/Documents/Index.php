@@ -107,13 +107,11 @@ class Index extends Component
             'tenant',
             'rentalContract.unit.property',
             'rentalContract.tenant',
-            'rentCharge.contract.unit.property',
-            'rentPayment.charge.contract.unit.property',
-            'utilityBill.property',
-            'utilityBill.unit.property',
-            'utilityPayment.bill.property',
-            'utilityPayment.bill.unit.property',
-            'expense',
+            'tenantPayment.tenant',
+            'bill.property',
+            'bill.unit.property',
+            'billAllocation.tenant',
+            'billAllocation.bill',
             'meterReading.meter',
         ];
     }

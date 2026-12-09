@@ -2,439 +2,64 @@
 
 namespace Database\Seeders;
 
+use App\Enums\BillAllocationMethod;
 use App\Enums\ContractStatus;
+use App\Enums\PaymentComponentKind;
 use App\Enums\PaymentFrequency;
 use App\Enums\PaymentMethod;
 use App\Enums\PropertyType;
 use App\Enums\UtilityMeterStatus;
 use App\Enums\UtilityType;
-use App\Models\Expense;
-use App\Models\ExpenseCategory;
+use App\Models\Bill;
+use App\Models\BillAllocation;
+use App\Models\BillCategory;
 use App\Models\Property;
 use App\Models\RentalContract;
-use App\Models\RentCharge;
 use App\Models\Tenant;
+use App\Models\TenantPayment;
 use App\Models\Unit;
-use App\Models\UtilityBill;
 use App\Models\UtilityMeter;
-use App\Services\MeterReadingRecorder;
-use App\Services\RentChargeGenerator;
-use App\Services\RentPaymentRecorder;
-use App\Services\UtilityPaymentRecorder;
-use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 
 /**
- * Realistic development data for the core entities.
+ * Realistic development data for the flexible financial model.
  *
- * This seeder is only called automatically in the local environment. It
- * never creates the owner account, which must be created explicitly with
- * `php artisan app:create-owner`.
+ * This seeder is only called automatically in the local environment. It never
+ * creates the owner account.
  */
 class DemoDataSeeder extends Seeder
 {
     public function run(): void
     {
-        $alAmal = $this->property(
-            name: 'Résidence Al Amal',
-            type: PropertyType::Building,
-            address: '12 rue Ibn Battouta, Maârif',
-            city: 'Casablanca',
-            postalCode: '20250',
-            description: 'Immeuble de quatre appartements proche du centre-ville.',
-        );
+        $alAmal = $this->property('Résidence Al Amal', PropertyType::Building, '12 rue Ibn Battouta, Maârif', 'Casablanca', '20250');
+        $villa = $this->property('Villa Bouskoura', PropertyType::House, 'Route de Bouskoura, lot 28', 'Bouskoura', '27182');
+        $local = $this->property('Local commercial Maârif', PropertyType::CommercialSpace, '45 boulevard Zerktouni', 'Casablanca', '20100');
 
-        $villa = $this->property(
-            name: 'Villa Bouskoura',
-            type: PropertyType::House,
-            address: 'Route de Bouskoura, lot 28',
-            city: 'Casablanca',
-            postalCode: '27182',
-            description: 'Villa avec jardin, louée en entier.',
-        );
+        $apartmentOne = $this->unit($alAmal, 'Appartement 1', '1', 450000);
+        $apartmentTwo = $this->unit($alAmal, 'Appartement 2', '2', 420000);
+        $apartmentThree = $this->unit($alAmal, 'Appartement 3', '3', 380000);
+        $apartmentFour = $this->unit($alAmal, 'Appartement 4', '4', 380000);
+        $villaUnit = $this->unit($villa, 'Villa entière', null, 1200000);
+        $shop = $this->unit($local, 'Local principal', '0', 800000);
 
-        $local = $this->property(
-            name: 'Local commercial Maârif',
-            type: PropertyType::CommercialSpace,
-            address: '45 boulevard Zerktouni',
-            city: 'Casablanca',
-            postalCode: '20100',
-            description: 'Local commercial en rez-de-chaussée.',
-        );
+        $yassine = $this->tenant('Yassine Benali', '+212 661 111 111', 'yassine@example.test');
+        $nadia = $this->tenant('Nadia El Amrani', '+212 662 222 222', 'nadia@example.test');
+        $karim = $this->tenant('Karim Tazi', '+212 663 333 333', 'karim@example.test');
+        $salma = $this->tenant('Salma Idrissi', '+212 664 444 444', 'salma@example.test');
 
-        $apartmentOne = $this->unit($alAmal, 'Appartement 1', '1', 450000, 'Appartement lumineux de 85 m².');
-        $apartmentTwo = $this->unit($alAmal, 'Appartement 2', '2', 520000, 'Appartement de 95 m² avec balcon.');
-        $apartmentThree = $this->unit($alAmal, 'Appartement 3', '3', 380000, 'Appartement de 70 m².');
-        $apartmentFour = $this->unit($alAmal, 'Appartement 4', '4', 410000, 'Appartement de 75 m², actuellement vacant.');
-        $villaUnit = $this->unit($villa, 'Villa entière', null, 1200000, 'Villa de 220 m² avec jardin.');
-        $shop = $this->unit($local, 'Local principal', '0', 800000, 'Surface commerciale de 60 m².');
+        $contractOne = $this->contract($apartmentOne, $yassine, 450000, 900000, null, ContractStatus::Active);
+        $contractTwo = $this->contract($apartmentTwo, $nadia, 420000, null, 420000, ContractStatus::Active);
+        $contractVilla = $this->contract($villaUnit, $karim, 1200000, 2400000, 1000000, ContractStatus::Active);
+        $contractShop = $this->contract($shop, $salma, 800000, null, null, ContractStatus::Active);
+        $this->contract($apartmentThree, $karim, 380000, null, null, ContractStatus::Completed);
 
-        $yassine = $this->tenant('Yassine El Amrani', '+212661234567', 'yassine.elamrani@example.com', 'Contact principal');
-        $salma = $this->tenant('Salma Benali', '+212662345678', 'salma.benali@example.com');
-        $karim = $this->tenant('Karim Haddad', '+212663456789', null, 'Ancien locataire');
-        $nadia = $this->tenant('Nadia Cherkaoui', '+212664567890', 'nadia.cherkaoui@example.com');
-
-        $apartmentOneContract = $this->contract($apartmentOne, $yassine, '2024-09-01', null, 450000, 900000, ContractStatus::Active);
-        $apartmentTwoContract = $this->contract($apartmentTwo, $salma, '2025-01-15', null, 520000, 1040000, ContractStatus::Active, 20);
-        $this->contract($apartmentThree, $karim, '2023-06-01', '2024-05-31', 380000, null, ContractStatus::Completed);
-        $villaContract = $this->contract($villaUnit, $nadia, '2025-03-01', null, 1200000, 2400000, ContractStatus::Active);
-        $this->contract($shop, $yassine, now()->addMonth()->startOfMonth()->toDateString(), null, 800000, null, ContractStatus::Draft);
-
-        $apartmentFour->syncStatusFromContracts();
-        $shop->syncStatusFromContracts();
-
-        $this->seedRent($apartmentOneContract, $apartmentTwoContract, $villaContract);
-        $this->seedUtilities($alAmal, $villa, $apartmentOne, $apartmentTwo, $villaUnit);
-        $this->seedExpenses($alAmal, $villa, $local, $apartmentOne, $apartmentThree, $villaUnit, $shop);
+        $this->seedMeters($alAmal, $villa, $apartmentOne, $apartmentTwo, $villaUnit);
+        $this->seedPayments($contractOne, $contractTwo, $contractVilla, $contractShop);
+        $this->seedBills($alAmal, $villa, $local, $apartmentOne, $apartmentTwo, $villaUnit, $shop, $yassine, $nadia);
     }
 
-    private function seedRent(
-        RentalContract $apartmentOneContract,
-        RentalContract $apartmentTwoContract,
-        RentalContract $villaContract,
-    ): void {
-        $generator = app(RentChargeGenerator::class);
-
-        foreach ([2, 1, 0] as $monthsAgo) {
-            $generator->generate(now()->subMonths($monthsAgo)->startOfMonth());
-        }
-
-        foreach ([2, 1, 0] as $monthsAgo) {
-            $this->payRent($apartmentOneContract, $monthsAgo, 'full', PaymentMethod::Cash);
-        }
-
-        foreach ([2, 1] as $monthsAgo) {
-            $this->payRent($apartmentTwoContract, $monthsAgo, 'full', PaymentMethod::BankTransfer);
-        }
-
-        $this->payRent($apartmentTwoContract, 0, [260000, 150000], PaymentMethod::BankTransfer);
-
-        foreach ([2, 1] as $monthsAgo) {
-            $this->payRent($villaContract, $monthsAgo, 'full', PaymentMethod::Cheque);
-        }
-    }
-
-    /**
-     * @param  'full'|array<int, int>  $amounts
-     */
-    private function payRent(
-        RentalContract $contract,
-        int $monthsAgo,
-        string|array $amounts,
-        PaymentMethod $method,
-    ): void {
-        $month = now()->subMonths($monthsAgo)->startOfMonth();
-
-        $charge = RentCharge::query()
-            ->where('rental_contract_id', $contract->id)
-            ->whereDate('billing_month', $month->toDateString())
-            ->first();
-
-        if ($charge === null || $charge->payments()->exists()) {
-            return;
-        }
-
-        if ($amounts === 'full') {
-            $amounts = [$charge->expected_amount_centimes];
-        }
-
-        $recorder = app(RentPaymentRecorder::class);
-        $paymentDate = $charge->due_date->isFuture() ? today() : $charge->due_date;
-
-        foreach ($amounts as $amount) {
-            $recorder->record($charge, [
-                'payment_date' => $paymentDate->toDateString(),
-                'amount_centimes' => $amount,
-                'payment_method' => $method,
-                'reference' => null,
-                'notes' => null,
-            ]);
-        }
-    }
-
-    private function seedUtilities(
-        Property $alAmal,
-        Property $villa,
-        Unit $apartmentOne,
-        Unit $apartmentTwo,
-        Unit $villaUnit,
-    ): void {
-        $specs = [
-            [
-                'meter' => $this->meter($apartmentOne->property, $apartmentOne, UtilityType::Electricity, 'ELEC-A1', 'Compteur électrique appartement 1'),
-                'base' => 12500.0,
-                'monthly' => 320.0,
-                'amount' => 52000,
-                'unknown_current' => false,
-            ],
-            [
-                'meter' => $this->meter($apartmentTwo->property, $apartmentTwo, UtilityType::Electricity, 'ELEC-A2', 'Compteur électrique appartement 2'),
-                'base' => 18400.0,
-                'monthly' => 280.0,
-                'amount' => 47000,
-                'unknown_current' => false,
-            ],
-            [
-                'meter' => $this->meter($villa, $villaUnit, UtilityType::Electricity, 'ELEC-VILLA', 'Compteur électrique de la villa'),
-                'base' => 42000.0,
-                'monthly' => 610.0,
-                'amount' => 89000,
-                'unknown_current' => true,
-            ],
-            [
-                'meter' => $this->meter($alAmal, null, UtilityType::Water, 'WATER-ALAMAL', 'Compteur d’eau de la résidence'),
-                'base' => 6200.0,
-                'monthly' => 48.0,
-                'amount' => 21000,
-                'unknown_current' => false,
-            ],
-            [
-                'meter' => $this->meter($villa, null, UtilityType::Water, 'WATER-VILLA', 'Compteur d’eau de la villa'),
-                'base' => 3100.0,
-                'monthly' => 36.0,
-                'amount' => 15000,
-                'unknown_current' => false,
-            ],
-        ];
-
-        foreach ($specs as $index => $spec) {
-            /** @var UtilityMeter $meter */
-            $meter = $spec['meter'];
-
-            foreach ([3, 2, 1, 0] as $step => $monthsAgo) {
-                $date = now()->subMonths($monthsAgo)->startOfMonth()->addDays(2);
-
-                $this->reading($meter, $date->toDateString(), $spec['base'] + $spec['monthly'] * $step);
-            }
-
-            $previous = $this->utilityBill($meter, now()->subMonth(), $spec['amount'], false);
-            $this->payBill($previous, (int) $previous->amount_centimes, PaymentMethod::BankTransfer);
-
-            $current = $this->utilityBill($meter, now(), $spec['amount'], $spec['unknown_current']);
-
-            if ($index === 0) {
-                $this->payBill($current, intdiv((int) $current->amount_centimes, 2), PaymentMethod::Cash);
-            } elseif ($index === 3) {
-                $this->payBill($current, (int) $current->amount_centimes, PaymentMethod::Cash);
-            }
-        }
-    }
-
-    private function seedExpenses(
-        Property $alAmal,
-        Property $villa,
-        Property $local,
-        Unit $apartmentOne,
-        Unit $apartmentThree,
-        Unit $villaUnit,
-        Unit $shop,
-    ): void {
-        $categories = [];
-
-        foreach ([
-            'Maintenance',
-            'Réparations',
-            'Plomberie',
-            'Réparations électriques',
-            'Peinture',
-            'Nettoyage',
-            'Charges de syndic',
-            'Assurance',
-            'Taxes',
-            'Sécurité',
-            'Jardinage',
-            'Internet',
-            'Autres',
-        ] as $name) {
-            $categories[$name] = $this->expenseCategory($name);
-        }
-
-        $lastMonth = now()->subMonth()->startOfMonth();
-        $thisMonth = now()->startOfMonth();
-
-        $this->expense([
-            'property_id' => $alAmal->id,
-            'unit_id' => $apartmentOne->id,
-            'expense_category_id' => $categories['Plomberie']->id,
-            'description' => 'Réparation de la plomberie de l’appartement 1',
-            'amount_centimes' => 85000,
-            'expense_date' => $lastMonth->copy()->addDays(8)->toDateString(),
-            'is_paid' => true,
-            'payment_date' => $lastMonth->copy()->addDays(8)->toDateString(),
-            'payment_method' => PaymentMethod::Cash,
-            'payment_reference' => null,
-            'notes' => 'Remplacement d’un siphon et d’un robinet.',
-        ]);
-
-        $this->expense([
-            'property_id' => $alAmal->id,
-            'unit_id' => null,
-            'expense_category_id' => $categories['Charges de syndic']->id,
-            'description' => 'Charges de syndic de la résidence Al Amal',
-            'amount_centimes' => 120000,
-            'expense_date' => $thisMonth->copy()->addDays(3)->toDateString(),
-            'is_paid' => false,
-            'payment_date' => null,
-            'payment_method' => null,
-            'payment_reference' => null,
-            'notes' => null,
-        ]);
-
-        $this->expense([
-            'property_id' => $alAmal->id,
-            'unit_id' => $apartmentThree->id,
-            'expense_category_id' => $categories['Peinture']->id,
-            'description' => 'Peinture de l’appartement 3',
-            'amount_centimes' => null,
-            'expense_date' => $lastMonth->copy()->addDays(12)->toDateString(),
-            'is_paid' => true,
-            'payment_date' => $lastMonth->copy()->addDays(12)->toDateString(),
-            'payment_method' => PaymentMethod::BankTransfer,
-            'payment_reference' => 'VIR-PEINTURE-03',
-            'notes' => 'Devis en attente de facture définitive.',
-        ]);
-
-        $this->expense([
-            'property_id' => $villa->id,
-            'unit_id' => $villaUnit->id,
-            'expense_category_id' => $categories['Jardinage']->id,
-            'description' => 'Entretien du jardin de la villa',
-            'amount_centimes' => 40000,
-            'expense_date' => $thisMonth->copy()->addDays(5)->toDateString(),
-            'is_paid' => false,
-            'payment_date' => null,
-            'payment_method' => null,
-            'payment_reference' => null,
-            'notes' => null,
-        ]);
-
-        $this->expense([
-            'property_id' => $villa->id,
-            'unit_id' => null,
-            'expense_category_id' => $categories['Assurance']->id,
-            'description' => 'Assurance annuelle de la villa',
-            'amount_centimes' => null,
-            'expense_date' => $thisMonth->copy()->addDays(1)->toDateString(),
-            'is_paid' => false,
-            'payment_date' => null,
-            'payment_method' => null,
-            'payment_reference' => null,
-            'notes' => 'Prime à confirmer avec l’assureur.',
-        ]);
-
-        $this->expense([
-            'property_id' => $local->id,
-            'unit_id' => $shop->id,
-            'expense_category_id' => $categories['Internet']->id,
-            'description' => 'Abonnement internet du local commercial',
-            'amount_centimes' => 30000,
-            'expense_date' => $lastMonth->copy()->addDays(2)->toDateString(),
-            'is_paid' => true,
-            'payment_date' => $lastMonth->copy()->addDays(2)->toDateString(),
-            'payment_method' => PaymentMethod::BankTransfer,
-            'payment_reference' => 'NET-2026-11',
-            'notes' => null,
-        ]);
-    }
-
-    private function expenseCategory(string $name): ExpenseCategory
+    private function property(string $name, PropertyType $type, string $address, string $city, string $postalCode): Property
     {
-        return ExpenseCategory::query()->firstOrCreate(
-            ['name_key' => ExpenseCategory::normalizeName($name)],
-            ['name' => $name],
-        );
-    }
-
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
-    private function expense(array $attributes): Expense
-    {
-        return Expense::query()->firstOrCreate(
-            ['description' => $attributes['description']],
-            $attributes,
-        );
-    }
-
-    private function meter(
-        Property $property,
-        ?Unit $unit,
-        UtilityType $type,
-        string $identifier,
-        string $description,
-    ): UtilityMeter {
-        return UtilityMeter::query()->firstOrCreate(
-            ['identifier' => $identifier],
-            [
-                'property_id' => $property->id,
-                'unit_id' => $unit?->id,
-                'utility_type' => $type,
-                'description' => $description,
-                'installed_on' => now()->subYears(2)->startOfMonth()->toDateString(),
-                'status' => UtilityMeterStatus::Active,
-                'notes' => null,
-            ],
-        );
-    }
-
-    private function reading(UtilityMeter $meter, string $date, float $value): void
-    {
-        if ($meter->readings()->whereDate('reading_date', $date)->exists()) {
-            return;
-        }
-
-        app(MeterReadingRecorder::class)->record($meter, [
-            'reading_date' => $date,
-            'reading_value' => $value,
-        ]);
-    }
-
-    private function utilityBill(UtilityMeter $meter, CarbonInterface $month, int $amount, bool $unknown): UtilityBill
-    {
-        $invoice = $meter->identifier.'-'.$month->format('Ym');
-
-        return UtilityBill::query()->firstOrCreate(
-            ['invoice_number' => $invoice],
-            [
-                'property_id' => $meter->property_id,
-                'unit_id' => $meter->unit_id,
-                'utility_meter_id' => $meter->id,
-                'utility_type' => $meter->utility_type,
-                'period_start' => $month->copy()->startOfMonth()->toDateString(),
-                'period_end' => $month->copy()->endOfMonth()->toDateString(),
-                'issue_date' => $month->copy()->endOfMonth()->toDateString(),
-                'due_date' => $month->copy()->startOfMonth()->addDays(14)->toDateString(),
-                'consumption' => $meter->utility_type === UtilityType::Electricity ? 320 : 18,
-                'amount_centimes' => $unknown ? null : $amount,
-                'fees_centimes' => 1200,
-                'notes' => null,
-            ],
-        );
-    }
-
-    private function payBill(UtilityBill $bill, int $amount, PaymentMethod $method): void
-    {
-        if ($bill->amount_centimes === null || $amount <= 0 || $bill->payments()->exists()) {
-            return;
-        }
-
-        app(UtilityPaymentRecorder::class)->record($bill, [
-            'payment_date' => today()->toDateString(),
-            'amount_centimes' => $amount,
-            'payment_method' => $method,
-            'reference' => null,
-            'notes' => null,
-        ]);
-    }
-
-    private function property(
-        string $name,
-        PropertyType $type,
-        string $address,
-        string $city,
-        string $postalCode,
-        string $description,
-    ): Property {
         return Property::query()->firstOrCreate(
             ['name' => $name],
             [
@@ -442,74 +67,181 @@ class DemoDataSeeder extends Seeder
                 'address' => $address,
                 'city' => $city,
                 'postal_code' => $postalCode,
-                'description' => $description,
             ],
         );
     }
 
-    private function unit(
-        Property $property,
-        string $name,
-        ?string $floor,
-        int $monthlyRentCentimes,
-        string $description,
-    ): Unit {
-        return Unit::query()->firstOrCreate(
-            [
-                'property_id' => $property->id,
-                'name' => $name,
-            ],
-            [
-                'floor' => $floor,
-                'monthly_rent_centimes' => $monthlyRentCentimes,
-                'description' => $description,
-            ],
-        );
-    }
-
-    private function tenant(string $fullName, string $phone, ?string $email, ?string $notes = null): Tenant
+    private function unit(Property $property, string $name, ?string $floor, int $rent): Unit
     {
-        return Tenant::query()->firstOrCreate(
-            ['phone' => $phone],
-            [
-                'full_name' => $fullName,
-                'email' => $email,
-                'notes' => $notes,
-            ],
+        return Unit::query()->firstOrCreate(
+            ['property_id' => $property->id, 'name' => $name],
+            ['floor' => $floor, 'monthly_rent' => $rent, 'status' => 'vacant'],
         );
+    }
+
+    private function tenant(string $name, string $phone, string $email): Tenant
+    {
+        return Tenant::query()->firstOrCreate(['full_name' => $name], ['phone' => $phone, 'email' => $email]);
     }
 
     private function contract(
         Unit $unit,
         Tenant $tenant,
-        string $startDate,
-        ?string $endDate,
-        int $monthlyRentCentimes,
-        ?int $depositCentimes,
+        int $monthlyRent,
+        ?int $deposit,
+        ?int $agreedPayment,
         ContractStatus $status,
-        int $dueDay = 5,
     ): RentalContract {
-        $existing = RentalContract::query()
-            ->where('unit_id', $unit->id)
-            ->where('tenant_id', $tenant->id)
-            ->whereDate('start_date', $startDate)
-            ->first();
+        return RentalContract::query()->firstOrCreate(
+            ['unit_id' => $unit->id, 'tenant_id' => $tenant->id],
+            [
+                'start_date' => now()->subMonths(4)->startOfMonth(),
+                'end_date' => $status === ContractStatus::Completed ? now()->subMonth()->endOfMonth() : null,
+                'monthly_rent' => $monthlyRent,
+                'deposit' => $deposit,
+                'agreed_payment' => $agreedPayment,
+                'payment_arrangement' => [
+                    ['label' => 'Loyer', 'kind' => 'rent', 'amount' => $monthlyRent, 'included_in_total' => true],
+                ],
+                'due_day' => 5,
+                'payment_frequency' => PaymentFrequency::Monthly,
+                'status' => $status,
+            ],
+        );
+    }
 
-        if ($existing !== null) {
-            return $existing;
+    private function seedMeters(Property $alAmal, Property $villa, Unit $apartmentOne, Unit $apartmentTwo, Unit $villaUnit): void
+    {
+        foreach ([
+            [$apartmentOne->property, $apartmentOne, UtilityType::Electricity, 'ELEC-A1'],
+            [$apartmentTwo->property, $apartmentTwo, UtilityType::Electricity, 'ELEC-A2'],
+            [$villa, $villaUnit, UtilityType::Electricity, 'ELEC-VILLA'],
+            [$alAmal, null, UtilityType::Water, 'EAU-ALAMAL'],
+            [$villa, $villaUnit, UtilityType::Water, 'EAU-VILLA'],
+        ] as [$property, $unit, $type, $identifier]) {
+            UtilityMeter::query()->firstOrCreate(
+                ['identifier' => $identifier],
+                [
+                    'property_id' => $property->id,
+                    'unit_id' => $unit?->id,
+                    'utility_type' => $type,
+                    'status' => UtilityMeterStatus::Active,
+                ],
+            );
+        }
+    }
+
+    private function seedPayments(
+        RentalContract $one,
+        RentalContract $two,
+        RentalContract $villa,
+        RentalContract $shop,
+    ): void {
+        $this->payment($one, 1000000, [
+            ['label' => 'Loyer', 'kind' => PaymentComponentKind::Rent, 'amount' => 900000, 'included_in_total' => true],
+            ['label' => 'Eau incluse', 'kind' => PaymentComponentKind::Water, 'amount' => 50000, 'included_in_total' => true],
+            ['label' => 'Électricité incluse', 'kind' => PaymentComponentKind::Electricity, 'amount' => 50000, 'included_in_total' => true],
+        ]);
+
+        $this->payment($two, 420000, [
+            ['label' => 'Loyer', 'kind' => PaymentComponentKind::Rent, 'amount' => 420000, 'included_in_total' => true],
+        ]);
+
+        $this->payment($villa, 1000000, [
+            ['label' => 'Loyer', 'kind' => PaymentComponentKind::Rent, 'amount' => 1000000, 'included_in_total' => true],
+        ]);
+
+        $this->payment($shop, 800000, null);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>|null  $components
+     */
+    private function payment(RentalContract $contract, int $amount, ?array $components): void
+    {
+        $payment = TenantPayment::query()->firstOrCreate(
+            ['reference' => 'DEMO-PAY-'.$contract->id],
+            [
+                'tenant_id' => $contract->tenant_id,
+                'rental_contract_id' => $contract->id,
+                'unit_id' => $contract->unit_id,
+                'amount' => $amount,
+                'payment_date' => now()->subDays(10)->toDateString(),
+                'payment_method' => PaymentMethod::Cash,
+            ],
+        );
+
+        if (! $payment->wasRecentlyCreated) {
+            return;
         }
 
-        return RentalContract::create([
-            'unit_id' => $unit->id,
-            'tenant_id' => $tenant->id,
-            'start_date' => $startDate,
-            'end_date' => $endDate,
-            'monthly_rent_centimes' => $monthlyRentCentimes,
-            'deposit_centimes' => $depositCentimes,
-            'due_day' => $dueDay,
-            'payment_frequency' => PaymentFrequency::Monthly,
-            'status' => $status,
-            'overlap_confirmed' => false,
-        ]);
+        foreach ($components ?? [] as $index => $component) {
+            $payment->components()->create([
+                'label' => $component['label'],
+                'kind' => $component['kind'],
+                'amount' => $component['amount'],
+                'included_in_total' => $component['included_in_total'],
+                'sort_order' => $index,
+            ]);
+        }
+    }
+
+    private function seedBills(
+        Property $alAmal,
+        Property $villa,
+        Property $local,
+        Unit $apartmentOne,
+        Unit $apartmentTwo,
+        Unit $villaUnit,
+        Unit $shop,
+        Tenant $yassine,
+        Tenant $nadia,
+    ): void {
+        $categories = [];
+
+        foreach (['Eau', 'Électricité', 'Entretien', 'Internet', 'Nettoyage', 'Charges de copropriété', 'Réparations', 'Autres'] as $name) {
+            $categories[$name] = BillCategory::query()->firstOrCreate(
+                ['name_key' => BillCategory::normalizeName($name)],
+                ['name' => $name],
+            );
+        }
+
+        $water = $this->bill($categories['Eau'], $alAmal, $apartmentOne, 'Facture d’eau Al Amal', 30000, $apartmentOne);
+        $this->allocation($water, $yassine, 15000);
+
+        $electricity = $this->bill($categories['Électricité'], $villa, $villaUnit, 'Facture d’électricité villa', 60000);
+        $this->allocation($electricity, $yassine, 20000);
+
+        $this->bill($categories['Entretien'], $alAmal, null, 'Entretien annuel de l’immeuble', 120000);
+        $this->bill($categories['Internet'], $local, $shop, 'Abonnement internet du local', 30000);
+        $this->bill($categories['Nettoyage'], $villa, $villaUnit, 'Nettoyage de la villa', null);
+        $this->bill($categories['Réparations'], $alAmal, $apartmentTwo, 'Réparation plomberie appartement 2', 45000);
+    }
+
+    private function bill(BillCategory $category, Property $property, ?Unit $unit, string $title, ?int $amount, ?Unit $readingUnit = null): Bill
+    {
+        return Bill::query()->firstOrCreate(
+            ['title' => $title],
+            [
+                'bill_category_id' => $category->id,
+                'property_id' => $property->id,
+                'unit_id' => $unit?->id,
+                'supplier' => 'Fournisseur local',
+                'amount' => $amount,
+                'issue_date' => now()->subDays(20)->toDateString(),
+                'due_date' => now()->addDays(10)->toDateString(),
+                'consumption' => $readingUnit !== null ? 40 : null,
+                'unit_of_measure' => $readingUnit !== null ? 'm³' : null,
+                'paid_to_supplier' => false,
+            ],
+        );
+    }
+
+    private function allocation(Bill $bill, Tenant $tenant, int $amount): void
+    {
+        BillAllocation::query()->firstOrCreate(
+            ['bill_id' => $bill->id, 'tenant_id' => $tenant->id],
+            ['method' => BillAllocationMethod::Custom, 'amount' => $amount],
+        );
     }
 }

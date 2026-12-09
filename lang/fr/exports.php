@@ -42,25 +42,18 @@ return [
         'properties' => 'Biens et unités',
         'tenants' => 'Locataires',
         'contracts' => 'Contrats de location',
-        'rent_charges' => 'Échéances de loyer',
-        'rent_payments' => 'Paiements de loyer',
-        'utility_meters' => 'Compteurs d’énergie',
-        'meter_readings' => 'Relevés de compteurs',
-        'utility_bills' => 'Factures d’énergie',
-        'utility_payments' => 'Paiements d’énergie',
-        'expense_categories' => 'Catégories de dépenses',
-        'expenses' => 'Dépenses générales',
+        'payments' => 'Paiements des locataires',
+        'payment_components' => 'Ventilation des paiements',
+        'bills' => 'Factures et charges',
+        'bill_allocations' => 'Affectations aux locataires',
         'financial_summary' => 'Synthèse financière',
     ],
 
     'reports' => [
-        'portfolio_summary' => 'Synthèse mensuelle du portefeuille',
-        'annual_summary' => 'Synthèse annuelle du portefeuille',
-        'property_report' => 'Rapport par bien',
-        'tenant_statement' => 'Relevé de loyer du locataire',
-        'rent_receipt' => 'Reçu de loyer',
-        'utility_summary' => 'Synthèse énergie',
-        'expenses_report' => 'Rapport des dépenses',
+        'payments_report' => 'Rapport des paiements reçus',
+        'bills_report' => 'Rapport des dépenses réelles',
+        'outstanding_report' => 'Rapport des impayés',
+        'tenant_statement' => 'Relevé du locataire',
     ],
 
     'columns' => [
@@ -140,6 +133,14 @@ return [
         'unknown_count' => 'Montants inconnus',
         'receipt_number' => 'Numéro de reçu',
         'owner' => 'Propriétaire',
+        'title_label' => 'Intitulé',
+        'component_label' => 'Libellé',
+        'component_kind' => 'Type de composant',
+        'included' => 'Inclus',
+        'method' => 'Méthode',
+        'allocated' => 'Affecté',
+        'outstanding' => 'Impayé',
+        'supplier' => 'Fournisseur',
     ],
 
     'pdf' => [
@@ -158,6 +159,8 @@ return [
         'utility_intro' => 'Synthèse des factures, paiements, soldes et consommations d’énergie.',
         'expenses_intro' => 'Synthèse des dépenses à montant connu. Les montants inconnus sont comptés séparément.',
         'by_category' => 'Dépenses par catégorie',
+        'summary_intro' => 'Synthèse des paiements reçus, des contributions incluses, des dépenses réelles et des impayés.',
+        'tenant_intro' => 'Relevé de :name.',
     ],
 
 ];

@@ -4,17 +4,15 @@ namespace App\Livewire\Documents;
 
 use App\Enums\DocumentCategory;
 use App\Models\AuditLog;
+use App\Models\Bill;
+use App\Models\BillAllocation;
 use App\Models\Document;
-use App\Models\Expense;
 use App\Models\MeterReading;
 use App\Models\Property;
 use App\Models\RentalContract;
-use App\Models\RentCharge;
-use App\Models\RentPayment;
 use App\Models\Tenant;
+use App\Models\TenantPayment;
 use App\Models\Unit;
-use App\Models\UtilityBill;
-use App\Models\UtilityPayment;
 use App\Services\DocumentStorage;
 use App\Support\Money;
 use Flux\Flux;
@@ -65,7 +63,11 @@ class Form extends Component
             return;
         }
 
-        $this->applyQueryPrefill();
+        $category = request()->query('category');
+
+        if (is_string($category) && DocumentCategory::tryFrom($category) !== null) {
+            $this->category = $category;
+        }
     }
 
     /**
@@ -109,7 +111,6 @@ class Form extends Component
     public function updatedLinkType(): void
     {
         $this->linkId = '';
-        $this->resetErrorBag('linkId');
     }
 
     public function updatedLinkId(): void
@@ -126,13 +127,6 @@ class Form extends Component
 
         if (ctype_digit($this->unitId)) {
             $unit = Unit::query()->findOrFail((int) $this->unitId);
-
-            if ($propertyId !== null && $propertyId !== $unit->property_id) {
-                $this->addError('unitId', __('documents.unit_property_mismatch'));
-
-                return;
-            }
-
             $propertyId = $unit->property_id;
         }
 
@@ -143,23 +137,20 @@ class Form extends Component
             'unit_id' => $unit?->id,
             'tenant_id' => null,
             'rental_contract_id' => null,
-            'rent_charge_id' => null,
-            'rent_payment_id' => null,
-            'utility_bill_id' => null,
-            'utility_payment_id' => null,
-            'expense_id' => null,
+            'tenant_payment_id' => null,
+            'bill_id' => null,
+            'bill_allocation_id' => null,
             'meter_reading_id' => null,
         ];
 
         if ($this->linkType !== '') {
-            $modelClass = $this->linkTypes()[$this->linkType];
-
             if (! ctype_digit($this->linkId)) {
                 $this->addError('linkId', __('documents.invalid_link'));
 
                 return;
             }
 
+            $modelClass = $this->linkTypes()[$this->linkType];
             /** @var Model|null $record */
             $record = $modelClass::query()->find((int) $this->linkId);
 
@@ -182,35 +173,22 @@ class Form extends Component
                     $document->update($attributes);
                 }
 
-                AuditLog::record('document.updated', $document, null, [
-                    'filename' => $document->original_filename,
-                    'category' => $document->category->value,
-                ]);
-
+                AuditLog::record('document.updated', $document, null, ['filename' => $document->original_filename]);
                 Flux::toast(__('documents.document_updated'));
-
                 $this->redirect(route('documents.show', $document), navigate: true);
 
                 return;
             }
 
             if (! $this->file instanceof UploadedFile) {
-                $this->addError('file', __('validation.required', [
-                    'attribute' => __('documents.file'),
-                ]));
+                $this->addError('file', __('validation.required', ['attribute' => __('documents.file')]));
 
                 return;
             }
 
             $document = $storage->store($this->file, $attributes);
-
-            AuditLog::record('document.created', $document, null, [
-                'filename' => $document->original_filename,
-                'category' => $document->category->value,
-            ]);
-
+            AuditLog::record('document.created', $document, null, ['filename' => $document->original_filename]);
             Flux::toast(__('documents.document_created'));
-
             $this->redirect(route('documents.show', $document), navigate: true);
         } catch (ValidationException $exception) {
             foreach ($exception->errors() as $field => $messages) {
@@ -225,10 +203,8 @@ class Form extends Component
     {
         $units = Unit::query()
             ->with('property')
-            ->when(ctype_digit($this->propertyId), fn (Builder $query) => $query
-                ->where('property_id', (int) $this->propertyId))
-            ->orderBy('name')
-            ->get();
+            ->when(ctype_digit($this->propertyId), fn (Builder $query) => $query->where('property_id', (int) $this->propertyId))
+            ->orderBy('name')->get();
 
         return view('livewire.documents.form', [
             'properties' => Property::query()->active()->orderBy('name')->get(),
@@ -247,13 +223,11 @@ class Form extends Component
     private function linkTypes(): array
     {
         return [
-            'tenant' => Tenant::class,
+            'bill' => Bill::class,
+            'tenant_payment' => TenantPayment::class,
+            'bill_allocation' => BillAllocation::class,
             'contract' => RentalContract::class,
-            'rent_charge' => RentCharge::class,
-            'rent_payment' => RentPayment::class,
-            'utility_bill' => UtilityBill::class,
-            'utility_payment' => UtilityPayment::class,
-            'expense' => Expense::class,
+            'tenant' => Tenant::class,
             'meter_reading' => MeterReading::class,
         ];
     }
@@ -261,13 +235,11 @@ class Form extends Component
     private function linkColumn(string $type): string
     {
         return match ($type) {
-            'tenant' => 'tenant_id',
+            'bill' => 'bill_id',
+            'tenant_payment' => 'tenant_payment_id',
+            'bill_allocation' => 'bill_allocation_id',
             'contract' => 'rental_contract_id',
-            'rent_charge' => 'rent_charge_id',
-            'rent_payment' => 'rent_payment_id',
-            'utility_bill' => 'utility_bill_id',
-            'utility_payment' => 'utility_payment_id',
-            'expense' => 'expense_id',
+            'tenant' => 'tenant_id',
             'meter_reading' => 'meter_reading_id',
             default => throw new \InvalidArgumentException("Unsupported document link type [{$type}]."),
         };
@@ -279,87 +251,18 @@ class Form extends Component
     private function linkOptions(): array
     {
         return match ($this->linkType) {
-            'tenant' => Tenant::query()
-                ->orderBy('full_name')
-                ->get()
-                ->mapWithKeys(fn (Tenant $tenant): array => [$tenant->id => $tenant->full_name])
-                ->all(),
-            'contract' => RentalContract::query()
-                ->with(['unit.property', 'tenant'])
-                ->orderByDesc('start_date')
-                ->get()
-                ->mapWithKeys(fn (RentalContract $contract): array => [
-                    $contract->id => $contract->unit->property->name.' · '.$contract->unit->name.' · '.$contract->tenant->full_name,
-                ])
-                ->all(),
-            'rent_charge' => RentCharge::query()
-                ->with(['contract.unit.property'])
-                ->orderByDesc('billing_month')
-                ->limit(100)
-                ->get()
-                ->mapWithKeys(fn (RentCharge $charge): array => [
-                    $charge->id => $charge->billing_month->translatedFormat('M Y').' · '.$charge->contract->unit->property->name,
-                ])
-                ->all(),
-            'rent_payment' => RentPayment::query()
-                ->with(['charge.contract.unit.property'])
-                ->orderByDesc('payment_date')
-                ->limit(100)
-                ->get()
-                ->mapWithKeys(fn (RentPayment $payment): array => [
-                    $payment->id => $payment->payment_date->translatedFormat('d M Y').' · '
-                        .$payment->charge->contract->unit->property->name.' · '
-                        .Money::fromCentimes($payment->amount_centimes)->format(),
-                ])
-                ->all(),
-            'utility_bill' => UtilityBill::query()
-                ->with(['property', 'unit'])
-                ->orderByDesc('due_date')
-                ->limit(100)
-                ->get()
-                ->mapWithKeys(function (UtilityBill $bill): array {
-                    $location = $bill->property?->name;
-
-                    if ($location === null && $bill->unit !== null) {
-                        $location = $bill->unit->property->name;
-                    }
-
-                    return [
-                        $bill->id => $bill->utility_type->label().' · '
-                            .($bill->invoice_number ?? $bill->period_start?->translatedFormat('M Y') ?? '—')
-                            .' · '.($location ?? '—'),
-                    ];
-                })
-                ->all(),
-            'utility_payment' => UtilityPayment::query()
-                ->with(['bill.property', 'bill.unit'])
-                ->orderByDesc('payment_date')
-                ->limit(100)
-                ->get()
-                ->mapWithKeys(fn (UtilityPayment $payment): array => [
-                    $payment->id => $payment->payment_date->translatedFormat('d M Y').' · '
-                        .$payment->bill->utility_type->label().' · '
-                        .Money::fromCentimes($payment->amount_centimes)->format(),
-                ])
-                ->all(),
-            'expense' => Expense::query()
-                ->orderByDesc('expense_date')
-                ->limit(100)
-                ->get()
-                ->mapWithKeys(fn (Expense $expense): array => [
-                    $expense->id => $expense->expense_date->translatedFormat('d M Y').' · '.$expense->description,
-                ])
-                ->all(),
-            'meter_reading' => MeterReading::query()
-                ->with('meter')
-                ->orderByDesc('reading_date')
-                ->limit(100)
-                ->get()
-                ->mapWithKeys(fn (MeterReading $reading): array => [
-                    $reading->id => $reading->reading_date->translatedFormat('d M Y').' · '
-                        .$reading->meter->identifier.' · '.$reading->reading_value,
-                ])
-                ->all(),
+            'bill' => Bill::query()->with('category')->orderByDesc('issue_date')->limit(100)->get()
+                ->mapWithKeys(fn (Bill $bill): array => [$bill->id => $bill->title.' · '.($bill->bill_category_id !== null ? $bill->category->name : '')])->all(),
+            'tenant_payment' => TenantPayment::query()->with('tenant')->orderByDesc('payment_date')->limit(100)->get()
+                ->mapWithKeys(fn (TenantPayment $payment): array => [$payment->id => $payment->tenant->full_name.' · '.Money::fromCentimes($payment->amount)->format()])->all(),
+            'bill_allocation' => BillAllocation::query()->with(['tenant', 'bill'])->orderByDesc('id')->limit(100)->get()
+                ->mapWithKeys(fn (BillAllocation $allocation): array => [$allocation->id => $allocation->tenant->full_name.' · '.$allocation->bill->title])->all(),
+            'contract' => RentalContract::query()->with(['unit.property', 'tenant'])->orderByDesc('start_date')->limit(100)->get()
+                ->mapWithKeys(fn (RentalContract $contract): array => [$contract->id => $contract->unit->property->name.' · '.$contract->tenant->full_name])->all(),
+            'tenant' => Tenant::query()->orderBy('full_name')->get()
+                ->mapWithKeys(fn (Tenant $tenant): array => [$tenant->id => $tenant->full_name])->all(),
+            'meter_reading' => MeterReading::query()->with('meter')->orderByDesc('reading_date')->limit(100)->get()
+                ->mapWithKeys(fn (MeterReading $reading): array => [$reading->id => $reading->reading_date->translatedFormat('d M Y').' · '.$reading->meter->identifier])->all(),
             default => [],
         };
     }
@@ -370,13 +273,11 @@ class Form extends Component
     private function resolveExistingLink(Document $document): array
     {
         $map = [
-            'tenant' => 'tenant_id',
+            'bill' => 'bill_id',
+            'tenant_payment' => 'tenant_payment_id',
+            'bill_allocation' => 'bill_allocation_id',
             'contract' => 'rental_contract_id',
-            'rent_charge' => 'rent_charge_id',
-            'rent_payment' => 'rent_payment_id',
-            'utility_bill' => 'utility_bill_id',
-            'utility_payment' => 'utility_payment_id',
-            'expense' => 'expense_id',
+            'tenant' => 'tenant_id',
             'meter_reading' => 'meter_reading_id',
         ];
 
@@ -389,50 +290,6 @@ class Form extends Component
         return ['', ''];
     }
 
-    private function applyQueryPrefill(): void
-    {
-        $propertyId = request()->query('property');
-        $unitId = request()->query('unit');
-        $category = request()->query('category');
-
-        if (is_numeric($unitId)) {
-            $unit = Unit::query()->find((int) $unitId);
-
-            if ($unit !== null) {
-                $this->unitId = (string) $unit->id;
-                $this->propertyId = (string) $unit->property_id;
-            }
-        } elseif (is_numeric($propertyId)) {
-            $this->propertyId = (string) (int) $propertyId;
-        }
-
-        if (is_string($category) && DocumentCategory::tryFrom($category) !== null) {
-            $this->category = $category;
-        }
-
-        $links = [
-            'tenant' => 'tenant',
-            'contract' => 'contract',
-            'charge' => 'rent_charge',
-            'rent-payment' => 'rent_payment',
-            'bill' => 'utility_bill',
-            'utility-payment' => 'utility_payment',
-            'expense' => 'expense',
-            'reading' => 'meter_reading',
-        ];
-
-        foreach ($links as $parameter => $type) {
-            $value = request()->query($parameter);
-
-            if (is_numeric($value)) {
-                $this->linkType = $type;
-                $this->linkId = (string) (int) $value;
-
-                return;
-            }
-        }
-    }
-
     private function applyLinkLocation(): void
     {
         if ($this->linkType === '' || ! ctype_digit($this->linkId)) {
@@ -440,7 +297,6 @@ class Form extends Component
         }
 
         $modelClass = $this->linkTypes()[$this->linkType];
-        /** @var Model|null $record */
         $record = $modelClass::query()->find((int) $this->linkId);
 
         if ($record === null) {
@@ -463,31 +319,25 @@ class Form extends Component
      */
     private function locationFor(Model $record): array
     {
+        if ($record instanceof Bill) {
+            return [$record->property_id ?? $record->unit?->property_id, $record->unit_id];
+        }
+
+        if ($record instanceof BillAllocation) {
+            return [$record->bill->property_id ?? $record->bill->unit?->property_id, $record->unit_id ?? $record->bill->unit_id];
+        }
+
+        if ($record instanceof TenantPayment) {
+            $propertyId = $record->rental_contract_id !== null
+                ? $record->contract->unit->property_id
+                : ($record->unit_id !== null ? $record->unit->property_id : null);
+            $unitId = $record->unit_id ?? ($record->rental_contract_id !== null ? $record->contract->unit_id : null);
+
+            return [$propertyId, $unitId];
+        }
+
         if ($record instanceof RentalContract) {
             return [$record->unit->property_id, $record->unit_id];
-        }
-
-        if ($record instanceof RentCharge) {
-            return [$record->contract->unit->property_id, $record->contract->unit_id];
-        }
-
-        if ($record instanceof RentPayment) {
-            return [$record->charge->contract->unit->property_id, $record->charge->contract->unit_id];
-        }
-
-        if ($record instanceof UtilityBill) {
-            return [$record->property_id ?? $record->unit?->property_id, $record->unit_id];
-        }
-
-        if ($record instanceof UtilityPayment) {
-            return [
-                $record->bill->property_id ?? $record->bill->unit?->property_id,
-                $record->bill->unit_id,
-            ];
-        }
-
-        if ($record instanceof Expense) {
-            return [$record->property_id ?? $record->unit?->property_id, $record->unit_id];
         }
 
         if ($record instanceof MeterReading) {
