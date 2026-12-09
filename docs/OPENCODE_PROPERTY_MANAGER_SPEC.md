@@ -2079,3 +2079,69 @@ requirements from this point on.
     remain deployment responsibilities, as documented in the README.
 -   The single-owner model does not implement multi-user roles by design.
 
+# 39. Implementation decisions (Phase 11 — flexible financial model)
+
+This phase supersedes sections 10, 13, 14, 15 and 16, the rent/utility/expense
+parts of sections 6, 18, 19, 22, 23, 25 and 26, and the automatic rent and
+utility billing behaviour of sections 3–5 of `docs/importantchanges.md`.
+
+## 39.1 Three separate financial concepts
+
+-   **A. Tenant payments** (`tenant_payments`) are money actually received.
+    Each receipt has a tenant, optional contract/unit, total amount, date,
+    method, reference, notes and void metadata.
+-   **B. Payment breakdown components** (`tenant_payment_components`) classify a
+    single receipt. Each has a label, kind (rent, water, electricity, internet,
+    maintenance, other), amount, `included_in_total` flag and an optional
+    `bill_allocation_id`. They are never added to the payment total.
+-   **C. Property bills** (`bills`) are actual supplier/property expenses with
+    a dynamic category, optional amount (NULL = unknown), supplier, billing
+    period, due date, consumption and optional meter reference.
+-   **D. Tenant bill allocations** (`bill_allocations`) are explicit charges
+    derived from a bill for selected tenants. They are settled by payment
+    components linked to them; installments are multiple components across
+    payments.
+
+## 39.2 Money storage
+
+-   New financial columns use `decimal(14,2)` in MAD. The `App\Casts\MoneyCast`
+    converts between the decimal column and integer minor units used by
+    `App\Support\Money`, using `bcmath`, so no binary floating point is used.
+-   The existing unit/contract rent and deposit columns are converted to
+    `decimal(14,2)` (`monthly_rent`, `deposit`).
+-   Unknown amounts are stored as NULL, excluded from totals and shown with an
+    explicit label.
+
+## 39.3 Invariants
+
+-   Actual money is recorded exactly once; components classify it and never add
+    to it.
+-   Included water/electricity components never create additional tenant debt.
+-   Bill expenses and allocations are tracked separately; allocated amount never
+    exceeds the known bill amount.
+-   Equal/percentage allocation is unavailable while the bill amount is unknown;
+    fixed/custom allocation is allowed.
+-   Editing a breakdown never changes the receipt amount. Editing an allocation
+    that already has payments requires confirmation and is audited.
+-   Reports never double-count receipts, components, bills or allocations.
+
+## 39.4 Reporting
+
+-   Dashboard and reports distinguish total tenant payments received, rent
+    income, included utility contributions, other included contributions, actual
+    bill expenses by category, additional amounts allocated to tenants, payments
+    against allocations and outstanding tenant balances.
+-   Unclassified receipts are reported separately; the landlord can classify
+    them later without changing the amount.
+
+## 39.5 Migration and cleanup
+
+-   `expense_categories` are migrated to `bill_categories`; `expenses` and
+    `utility_bills` are migrated to `bills`; `rent_payments` become
+    `tenant_payments` with a rent component.
+-   Obsolete tables (`rent_charges`, `rent_payments`, `utility_bills`,
+    `utility_payments`, `expenses`, `expense_categories`) and their screens are
+    removed in this phase after migration.
+-   Navigation now exposes tenant payments, bills and bill categories in place
+    of rent, utility bills and expenses.
+

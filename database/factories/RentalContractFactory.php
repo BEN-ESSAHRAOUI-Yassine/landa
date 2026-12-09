@@ -26,8 +26,8 @@ class RentalContractFactory extends Factory
             'tenant_id' => Tenant::factory(),
             'start_date' => now()->subMonths(3)->startOfMonth(),
             'end_date' => null,
-            'monthly_rent_centimes' => fake()->numberBetween(2000, 6000) * 100,
-            'deposit_centimes' => null,
+            'monthly_rent' => fake()->numberBetween(2000, 6000) * 100,
+            'deposit' => null,
             'due_day' => 5,
             'payment_frequency' => PaymentFrequency::Monthly,
             'status' => ContractStatus::Active,
@@ -64,7 +64,7 @@ class RentalContractFactory extends Factory
     public function withDeposit(): static
     {
         return $this->state(fn (array $attributes): array => [
-            'deposit_centimes' => $attributes['monthly_rent_centimes'] * 2,
+            'deposit' => $attributes['monthly_rent'] * 2,
         ]);
     }
 }

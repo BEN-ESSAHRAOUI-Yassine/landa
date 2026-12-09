@@ -82,4 +82,32 @@ return [
         'other' => 'Other',
     ],
 
+    'payment_component_kinds' => [
+        'rent' => 'Rent',
+        'water' => 'Included water',
+        'electricity' => 'Included electricity',
+        'internet' => 'Internet',
+        'maintenance' => 'Maintenance',
+        'other' => 'Other',
+    ],
+
+    'bill_allocation_methods' => [
+        'equal' => 'Equal split',
+        'percentage' => 'Percentage',
+        'fixed' => 'Fixed amount',
+        'custom' => 'Custom',
+    ],
+
+    'tenant_payment_statuses' => [
+        'valid' => 'Valid',
+        'void' => 'Void',
+    ],
+
+    'bill_allocation_statuses' => [
+        'unpaid' => 'Unpaid',
+        'partially_paid' => 'Partially paid',
+        'paid' => 'Paid',
+        'overdue' => 'Overdue',
+    ],
+
 ];

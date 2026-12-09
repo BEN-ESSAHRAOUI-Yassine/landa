@@ -33,8 +33,8 @@ class Form extends Component
             $this->unitId = $unit->id;
             $this->name = $unit->name;
             $this->floor = $unit->floor ?? '';
-            $this->monthly_rent = $unit->monthly_rent_centimes !== null
-                ? Money::fromCentimes($unit->monthly_rent_centimes)->format(false)
+            $this->monthly_rent = $unit->monthly_rent !== null
+                ? Money::fromCentimes($unit->monthly_rent)->format(false)
                 : '';
             $this->description = $unit->description ?? '';
             $this->notes = $unit->notes ?? '';
@@ -91,7 +91,7 @@ class Form extends Component
         $payload = [
             'name' => $data['name'],
             'floor' => $data['floor'] ?: null,
-            'monthly_rent_centimes' => $monthlyRentCentimes,
+            'monthly_rent' => $monthlyRentCentimes,
             'description' => $data['description'] ?: null,
             'notes' => $data['notes'] ?: null,
         ];

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\MoneyCast;
 use App\Enums\ContractStatus;
 use App\Enums\PaymentFrequency;
 use Carbon\CarbonInterface;
@@ -21,8 +22,10 @@ use Illuminate\Support\Carbon;
  * @property int $tenant_id
  * @property Carbon $start_date
  * @property Carbon|null $end_date
- * @property int $monthly_rent_centimes
- * @property int|null $deposit_centimes
+ * @property int $monthly_rent
+ * @property int|null $deposit
+ * @property int|null $agreed_payment
+ * @property array<int, array<string, mixed>>|null $payment_arrangement
  * @property int $due_day
  * @property PaymentFrequency $payment_frequency
  * @property ContractStatus $status
@@ -41,8 +44,10 @@ use Illuminate\Support\Carbon;
     'tenant_id',
     'start_date',
     'end_date',
-    'monthly_rent_centimes',
-    'deposit_centimes',
+    'monthly_rent',
+    'deposit',
+    'agreed_payment',
+    'payment_arrangement',
     'due_day',
     'payment_frequency',
     'status',
@@ -71,8 +76,10 @@ class RentalContract extends Model
         return [
             'start_date' => 'date',
             'end_date' => 'date',
-            'monthly_rent_centimes' => 'integer',
-            'deposit_centimes' => 'integer',
+            'monthly_rent' => MoneyCast::class,
+            'deposit' => MoneyCast::class,
+            'agreed_payment' => MoneyCast::class,
+            'payment_arrangement' => 'array',
             'due_day' => 'integer',
             'payment_frequency' => PaymentFrequency::class,
             'status' => ContractStatus::class,
@@ -98,11 +105,11 @@ class RentalContract extends Model
     }
 
     /**
-     * @return HasMany<RentCharge, $this>
+     * @return HasMany<TenantPayment, $this>
      */
-    public function rentCharges(): HasMany
+    public function tenantPayments(): HasMany
     {
-        return $this->hasMany(RentCharge::class);
+        return $this->hasMany(TenantPayment::class);
     }
 
     /**

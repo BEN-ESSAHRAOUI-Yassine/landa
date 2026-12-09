@@ -20,7 +20,7 @@
             </flux:button>
 
             <flux:button
-                :href="route('utility-bills.create', ['type' => $meter->utility_type->value, 'meter' => $meter->id])"
+                :href="route('bills.create', ['meter' => $meter->id])"
                 wire:navigate
                 icon="document-plus"
             >
@@ -110,8 +110,8 @@
                     @foreach ($bills as $bill)
                         <li class="flex items-center justify-between gap-3 py-2">
                             <div>
-                                <a href="{{ route('utility-bills.show', $bill) }}" wire:navigate class="text-sm font-medium text-zinc-900 hover:underline dark:text-white">
-                                    {{ $bill->invoice_number ?: __('utilities.bill_details') }}
+                                <a href="{{ route('bills.show', $bill) }}" wire:navigate class="text-sm font-medium text-zinc-900 hover:underline dark:text-white">
+                                    {{ $bill->title }}
                                 </a>
                                 <span class="block text-xs text-zinc-500 dark:text-zinc-400">
                                     {{ $bill->period_start?->translatedFormat('d M Y') }} → {{ $bill->period_end?->translatedFormat('d M Y') }}
@@ -119,8 +119,8 @@
                             </div>
 
                             <div class="text-right">
-                                <x-money :centimes="$bill->amount_centimes" class="text-sm font-medium" />
-                                <flux:badge size="sm" :color="$bill->resolveStatus()->color()">{{ $bill->resolveStatus()->label() }}</flux:badge>
+                                <x-money :centimes="$bill->amount" class="text-sm font-medium" />
+                                <flux:badge size="sm" :color="$bill->paid_to_supplier ? 'green' : 'zinc'">{{ $bill->paid_to_supplier ? __('bills.paid_to_supplier') : __('bills.unallocated') }}</flux:badge>
                             </div>
                         </li>
                     @endforeach

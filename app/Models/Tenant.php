@@ -55,6 +55,22 @@ class Tenant extends Model
     }
 
     /**
+     * @return HasMany<TenantPayment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(TenantPayment::class);
+    }
+
+    /**
+     * @return HasMany<BillAllocation, $this>
+     */
+    public function billAllocations(): HasMany
+    {
+        return $this->hasMany(BillAllocation::class);
+    }
+
+    /**
      * @return HasMany<Document, $this>
      */
     public function documents(): HasMany

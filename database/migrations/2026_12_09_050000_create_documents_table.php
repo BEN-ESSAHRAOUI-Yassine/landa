@@ -26,11 +26,6 @@ return new class extends Migration
             $table->foreignId('unit_id')->nullable()->constrained()->restrictOnDelete();
             $table->foreignId('tenant_id')->nullable()->constrained()->restrictOnDelete();
             $table->foreignId('rental_contract_id')->nullable()->constrained()->restrictOnDelete();
-            $table->foreignId('rent_charge_id')->nullable()->constrained()->restrictOnDelete();
-            $table->foreignId('rent_payment_id')->nullable()->constrained()->restrictOnDelete();
-            $table->foreignId('utility_bill_id')->nullable()->constrained()->restrictOnDelete();
-            $table->foreignId('utility_payment_id')->nullable()->constrained()->restrictOnDelete();
-            $table->foreignId('expense_id')->nullable()->constrained()->restrictOnDelete();
             $table->foreignId('meter_reading_id')->nullable()->constrained()->restrictOnDelete();
 
             $table->timestamp('uploaded_at')->index();

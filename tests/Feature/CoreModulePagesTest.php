@@ -1,15 +1,14 @@
 <?php
 
+use App\Models\Bill;
+use App\Models\BillCategory;
 use App\Models\Document;
-use App\Models\Expense;
-use App\Models\ExpenseCategory;
 use App\Models\Property;
 use App\Models\RentalContract;
-use App\Models\RentCharge;
 use App\Models\Tenant;
+use App\Models\TenantPayment;
 use App\Models\Unit;
 use App\Models\User;
-use App\Models\UtilityBill;
 use App\Models\UtilityMeter;
 
 beforeEach(function () {
@@ -21,12 +20,11 @@ test('the owner can open every core module page', function () {
     $unit = Unit::factory()->for($property)->create();
     $tenant = Tenant::factory()->create();
     $contract = RentalContract::factory()->for($unit)->for($tenant)->create();
-    $charge = RentCharge::factory()->create(['rental_contract_id' => $contract->id]);
+    $payment = TenantPayment::factory()->create(['tenant_id' => $tenant->id]);
     $meter = UtilityMeter::factory()->create(['property_id' => $property->id]);
     $waterMeter = UtilityMeter::factory()->water()->create(['property_id' => $property->id]);
-    $bill = UtilityBill::factory()->create(['property_id' => $property->id]);
-    $expense = Expense::factory()->create(['property_id' => $property->id]);
-    ExpenseCategory::factory()->create();
+    $bill = Bill::factory()->create(['property_id' => $property->id]);
+    BillCategory::factory()->create();
     $document = Document::factory()->create(['property_id' => $property->id]);
 
     $urls = [
@@ -44,9 +42,15 @@ test('the owner can open every core module page', function () {
         route('contracts.create'),
         route('contracts.show', $contract),
         route('contracts.edit', $contract),
-        route('rent.index'),
-        route('rent.generate'),
-        route('rent.show', $charge),
+        route('payments.index'),
+        route('payments.create'),
+        route('payments.show', $payment),
+        route('payments.edit', $payment),
+        route('bills.index'),
+        route('bills.create'),
+        route('bills.show', $bill),
+        route('bills.edit', $bill),
+        route('bill-categories.index'),
         route('electricity.index'),
         route('electricity.meters.create'),
         route('electricity.meters.show', $meter),
@@ -55,15 +59,6 @@ test('the owner can open every core module page', function () {
         route('water.meters.create'),
         route('water.meters.show', $waterMeter),
         route('water.meters.edit', $waterMeter),
-        route('utility-bills.index'),
-        route('utility-bills.create'),
-        route('utility-bills.show', $bill),
-        route('utility-bills.edit', $bill),
-        route('expenses.index'),
-        route('expenses.create'),
-        route('expenses.show', $expense),
-        route('expenses.edit', $expense),
-        route('expense-categories.index'),
         route('documents.index'),
         route('documents.create'),
         route('documents.show', $document),

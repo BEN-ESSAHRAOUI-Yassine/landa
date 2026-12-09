@@ -81,7 +81,7 @@
                             </flux:table.cell>
 
                             <flux:table.cell>
-                                <x-money :centimes="$contract->monthly_rent_centimes" />
+                                <x-money :centimes="$contract->monthly_rent" />
                             </flux:table.cell>
 
                             <flux:table.cell>

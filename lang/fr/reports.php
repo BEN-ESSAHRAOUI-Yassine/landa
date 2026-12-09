@@ -125,4 +125,32 @@ return [
     'unknown_amount_indicator' => 'Montant inconnu',
     'view_reports' => 'Voir les rapports',
 
+    'payments_received' => 'Paiements reçus',
+    'rent_income' => 'Revenu de loyer',
+    'included_water' => 'Eau incluse reçue',
+    'included_electricity' => 'Électricité incluse reçue',
+    'included_other' => 'Autres contributions incluses',
+    'unclassified' => 'Paiements non ventilés',
+    'bill_expenses' => 'Dépenses réelles (factures)',
+    'unknown_bills' => 'Factures à montant inconnu',
+    'allocated_total' => 'Montants affectés aux locataires',
+    'allocated' => 'Affecté',
+    'outstanding' => 'Solde locataire impayé',
+    'outstanding_allocations' => 'Créances des locataires',
+    'monthly_detail' => 'Détail mensuel',
+    'month' => 'Mois',
+    'sections' => [
+        'rent' => 'Loyers',
+        'utility' => 'Énergie',
+        'expenses' => 'Dépenses',
+        'performance' => 'Performance par bien',
+        'annual' => 'Rapport annuel',
+        'payments' => 'Paiements des locataires',
+        'allocations' => 'Affectations et impayés',
+    ],
+    'charts' => [
+        'payments_vs_bills' => 'Paiements reçus et dépenses réelles',
+        'rent_income' => 'Revenu de loyer',
+    ],
+
 ];

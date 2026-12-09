@@ -25,11 +25,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $unit_id
  * @property int|null $tenant_id
  * @property int|null $rental_contract_id
- * @property int|null $rent_charge_id
- * @property int|null $rent_payment_id
- * @property int|null $utility_bill_id
- * @property int|null $utility_payment_id
- * @property int|null $expense_id
+ * @property int|null $tenant_payment_id
+ * @property int|null $bill_id
+ * @property int|null $bill_allocation_id
  * @property int|null $meter_reading_id
  * @property Carbon $uploaded_at
  * @property Carbon|null $created_at
@@ -38,11 +36,9 @@ use Illuminate\Support\Carbon;
  * @property-read Unit|null $unit
  * @property-read Tenant|null $tenant
  * @property-read RentalContract|null $rentalContract
- * @property-read RentCharge|null $rentCharge
- * @property-read RentPayment|null $rentPayment
- * @property-read UtilityBill|null $utilityBill
- * @property-read UtilityPayment|null $utilityPayment
- * @property-read Expense|null $expense
+ * @property-read TenantPayment|null $tenantPayment
+ * @property-read Bill|null $bill
+ * @property-read BillAllocation|null $billAllocation
  * @property-read MeterReading|null $meterReading
  */
 #[Fillable([
@@ -58,11 +54,9 @@ use Illuminate\Support\Carbon;
     'unit_id',
     'tenant_id',
     'rental_contract_id',
-    'rent_charge_id',
-    'rent_payment_id',
-    'utility_bill_id',
-    'utility_payment_id',
-    'expense_id',
+    'tenant_payment_id',
+    'bill_id',
+    'bill_allocation_id',
     'meter_reading_id',
     'uploaded_at',
 ])]
@@ -116,43 +110,27 @@ class Document extends Model
     }
 
     /**
-     * @return BelongsTo<RentCharge, $this>
+     * @return BelongsTo<TenantPayment, $this>
      */
-    public function rentCharge(): BelongsTo
+    public function tenantPayment(): BelongsTo
     {
-        return $this->belongsTo(RentCharge::class);
+        return $this->belongsTo(TenantPayment::class);
     }
 
     /**
-     * @return BelongsTo<RentPayment, $this>
+     * @return BelongsTo<Bill, $this>
      */
-    public function rentPayment(): BelongsTo
+    public function bill(): BelongsTo
     {
-        return $this->belongsTo(RentPayment::class);
+        return $this->belongsTo(Bill::class);
     }
 
     /**
-     * @return BelongsTo<UtilityBill, $this>
+     * @return BelongsTo<BillAllocation, $this>
      */
-    public function utilityBill(): BelongsTo
+    public function billAllocation(): BelongsTo
     {
-        return $this->belongsTo(UtilityBill::class);
-    }
-
-    /**
-     * @return BelongsTo<UtilityPayment, $this>
-     */
-    public function utilityPayment(): BelongsTo
-    {
-        return $this->belongsTo(UtilityPayment::class);
-    }
-
-    /**
-     * @return BelongsTo<Expense, $this>
-     */
-    public function expense(): BelongsTo
-    {
-        return $this->belongsTo(Expense::class);
+        return $this->belongsTo(BillAllocation::class);
     }
 
     /**
@@ -224,28 +202,20 @@ class Document extends Model
      */
     public function linkedRecordLabel(): ?string
     {
+        if ($this->bill_id !== null) {
+            return __('documents.link_types.bill').' · '.$this->billLabel();
+        }
+
+        if ($this->bill_allocation_id !== null) {
+            return __('documents.link_types.bill_allocation').' · '.$this->allocationLabel();
+        }
+
+        if ($this->tenant_payment_id !== null) {
+            return __('documents.link_types.tenant_payment').' · '.$this->tenantPaymentLabel();
+        }
+
         if ($this->rental_contract_id !== null) {
             return __('documents.link_types.contract').' · '.$this->contractLabel();
-        }
-
-        if ($this->rent_charge_id !== null) {
-            return __('documents.link_types.rent_charge').' · '.$this->chargeLabel();
-        }
-
-        if ($this->rent_payment_id !== null) {
-            return __('documents.link_types.rent_payment').' · '.$this->rentPaymentLabel();
-        }
-
-        if ($this->utility_bill_id !== null) {
-            return __('documents.link_types.utility_bill').' · '.$this->billLabel();
-        }
-
-        if ($this->utility_payment_id !== null) {
-            return __('documents.link_types.utility_payment').' · '.$this->utilityPaymentLabel();
-        }
-
-        if ($this->expense_id !== null) {
-            return __('documents.link_types.expense').' · '.$this->expenseLabel();
         }
 
         if ($this->meter_reading_id !== null) {
@@ -270,59 +240,37 @@ class Document extends Model
         return $contract->unit->property->name.' · '.$contract->unit->name.' · '.$contract->tenant->full_name;
     }
 
-    private function chargeLabel(): string
-    {
-        $charge = $this->rentCharge;
-
-        if ($charge === null) {
-            return '—';
-        }
-
-        return $charge->billing_month->translatedFormat('M Y').' · '.$charge->contract->unit->property->name;
-    }
-
-    private function rentPaymentLabel(): string
-    {
-        $payment = $this->rentPayment;
-
-        if ($payment === null) {
-            return '—';
-        }
-
-        return $payment->payment_date->translatedFormat('d M Y').' · '.$payment->charge->contract->unit->property->name;
-    }
-
     private function billLabel(): string
     {
-        $bill = $this->utilityBill;
+        $bill = $this->bill;
 
         if ($bill === null) {
             return '—';
         }
 
-        return $bill->utility_type->label().' · '.($bill->invoice_number ?? $bill->period_start?->translatedFormat('M Y') ?? '—');
+        return $bill->category?->name.' · '.$bill->title;
     }
 
-    private function utilityPaymentLabel(): string
+    private function allocationLabel(): string
     {
-        $payment = $this->utilityPayment;
+        $allocation = $this->billAllocation;
+
+        if ($allocation === null) {
+            return '—';
+        }
+
+        return $allocation->tenant->full_name.' · '.$allocation->bill->title;
+    }
+
+    private function tenantPaymentLabel(): string
+    {
+        $payment = $this->tenantPayment;
 
         if ($payment === null) {
             return '—';
         }
 
-        return $payment->payment_date->translatedFormat('d M Y').' · '.$payment->bill->utility_type->label();
-    }
-
-    private function expenseLabel(): string
-    {
-        $expense = $this->expense;
-
-        if ($expense === null) {
-            return '—';
-        }
-
-        return $expense->expense_date->translatedFormat('d M Y').' · '.$expense->description;
+        return $payment->payment_date->translatedFormat('d M Y').' · '.$payment->tenant->full_name;
     }
 
     private function readingLabel(): string

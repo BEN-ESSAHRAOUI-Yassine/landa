@@ -28,7 +28,7 @@ test('an owner can add a unit to a property', function () {
 
     expect($unit->name)->toBe('Appartement 1')
         ->and($unit->floor)->toBe('1')
-        ->and($unit->monthly_rent_centimes)->toBe(350050);
+        ->and($unit->monthly_rent)->toBe(350050);
 });
 
 test('a unit rent is optional', function () {
@@ -40,7 +40,7 @@ test('a unit rent is optional', function () {
         ->call('save')
         ->assertHasNoErrors();
 
-    expect($property->units()->firstOrFail()->monthly_rent_centimes)->toBeNull();
+    expect($property->units()->firstOrFail()->monthly_rent)->toBeNull();
 });
 
 test('an invalid unit rent is rejected', function () {
@@ -91,7 +91,7 @@ test('the same unit name can be used in another property', function () {
 });
 
 test('a unit can be edited', function () {
-    $unit = Unit::factory()->create(['name' => 'Appartement 1', 'monthly_rent_centimes' => 300000]);
+    $unit = Unit::factory()->create(['name' => 'Appartement 1', 'monthly_rent' => 300000]);
 
     Livewire::test(Form::class, ['unit' => $unit])
         ->assertSet('name', 'Appartement 1')
@@ -103,7 +103,7 @@ test('a unit can be edited', function () {
     $unit->refresh();
 
     expect($unit->name)->toBe('Appartement rénové')
-        ->and($unit->monthly_rent_centimes)->toBe(420000);
+        ->and($unit->monthly_rent)->toBe(420000);
 });
 
 test('a unit without an active contract can be archived and restored', function () {

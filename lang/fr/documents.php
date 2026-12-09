@@ -80,11 +80,9 @@ return [
     'link_types' => [
         'tenant' => 'Locataire',
         'contract' => 'Contrat de location',
-        'rent_charge' => 'Échéance de loyer',
-        'rent_payment' => 'Paiement de loyer',
-        'utility_bill' => 'Facture d’énergie',
-        'utility_payment' => 'Paiement d’énergie',
-        'expense' => 'Dépense',
+        'tenant_payment' => 'Paiement du locataire',
+        'bill' => 'Facture',
+        'bill_allocation' => 'Affectation de facture',
         'meter_reading' => 'Relevé de compteur',
     ],
 

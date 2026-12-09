@@ -28,7 +28,7 @@ use Illuminate\Support\Carbon;
  * @property-read Property|null $property
  * @property-read Unit|null $unit
  * @property-read Collection<int, MeterReading> $readings
- * @property-read Collection<int, UtilityBill> $bills
+ * @property-read Collection<int, Bill> $bills
  */
 #[Fillable([
     'property_id',
@@ -82,11 +82,11 @@ class UtilityMeter extends Model
     }
 
     /**
-     * @return HasMany<UtilityBill, $this>
+     * @return HasMany<Bill, $this>
      */
     public function bills(): HasMany
     {
-        return $this->hasMany(UtilityBill::class);
+        return $this->hasMany(Bill::class);
     }
 
     public function isActive(): bool

@@ -53,9 +53,9 @@ class Form extends Component
             $this->tenant_id = $contract->tenant_id;
             $this->start_date = $contract->start_date->toDateString();
             $this->end_date = $contract->end_date?->toDateString() ?? '';
-            $this->monthly_rent = Money::fromCentimes($contract->monthly_rent_centimes)->format(false);
-            $this->deposit = $contract->deposit_centimes !== null
-                ? Money::fromCentimes($contract->deposit_centimes)->format(false)
+            $this->monthly_rent = Money::fromCentimes($contract->monthly_rent)->format(false);
+            $this->deposit = $contract->deposit !== null
+                ? Money::fromCentimes($contract->deposit)->format(false)
                 : '';
             $this->due_day = $contract->due_day;
             $this->status = $contract->status->value;
@@ -173,8 +173,8 @@ class Form extends Component
             'tenant_id' => $this->tenant_id,
             'start_date' => $this->start_date,
             'end_date' => $this->end_date !== '' ? $this->end_date : null,
-            'monthly_rent_centimes' => $monthlyRent->centimes,
-            'deposit_centimes' => $deposit,
+            'monthly_rent' => $monthlyRent->centimes,
+            'deposit' => $deposit,
             'due_day' => $this->due_day,
             'status' => $this->status,
             'overlap_confirmed' => $overlap && $this->overlap_confirmed,
@@ -236,7 +236,7 @@ class Form extends Component
             return;
         }
 
-        $rent = Unit::find($this->unit_id)?->monthly_rent_centimes;
+        $rent = Unit::find($this->unit_id)?->monthly_rent;
 
         if ($rent !== null) {
             $this->monthly_rent = Money::fromCentimes($rent)->format(false);

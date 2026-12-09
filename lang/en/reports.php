@@ -125,4 +125,32 @@ return [
     'unknown_amount_indicator' => 'Unknown amount',
     'view_reports' => 'View reports',
 
+    'payments_received' => 'Payments received',
+    'rent_income' => 'Rent income',
+    'included_water' => 'Included water received',
+    'included_electricity' => 'Included electricity received',
+    'included_other' => 'Other included contributions',
+    'unclassified' => 'Unclassified payments',
+    'bill_expenses' => 'Actual expenses (bills)',
+    'unknown_bills' => 'Bills with unknown amount',
+    'allocated_total' => 'Amounts allocated to tenants',
+    'allocated' => 'Allocated',
+    'outstanding' => 'Outstanding tenant balance',
+    'outstanding_allocations' => 'Outstanding tenant allocations',
+    'monthly_detail' => 'Monthly detail',
+    'month' => 'Month',
+    'sections' => [
+        'rent' => 'Rent',
+        'utility' => 'Utilities',
+        'expenses' => 'Expenses',
+        'performance' => 'Property performance',
+        'annual' => 'Annual report',
+        'payments' => 'Tenant payments',
+        'allocations' => 'Allocations and arrears',
+    ],
+    'charts' => [
+        'payments_vs_bills' => 'Payments received and actual expenses',
+        'rent_income' => 'Rent income',
+    ],
+
 ];
