@@ -185,6 +185,7 @@ return [
         'documents.edit' => 'documents.edit_document',
         'reports.index' => 'navigation.reports',
         'exports.index' => 'navigation.exports',
+        'backups.index' => 'navigation.backup',
         'profile.edit' => 'common.profile',
         'appearance.edit' => 'common.appearance',
         'security.edit' => 'common.security',

@@ -96,6 +96,10 @@ return [
         'disk' => env('PROPERTY_BACKUP_DISK', 'local'),
         'path' => 'backups',
         'version' => 1,
+        'database_path' => env('PROPERTY_BACKUP_DATABASE_PATH'),
+        'documents_path' => env('PROPERTY_BACKUP_DOCUMENTS_PATH'),
+        'max_upload_kilobytes' => (int) env('PROPERTY_BACKUP_MAX_UPLOAD_KB', 512000),
+        'max_restore_bytes' => (int) env('PROPERTY_BACKUP_MAX_RESTORE_MB', 1024) * 1024 * 1024,
     ],
 
 ];

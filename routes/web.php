@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\BackupsController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ExportsController;
+use App\Livewire\Backups;
 use App\Livewire\Contracts;
 use App\Livewire\Dashboard;
 use App\Livewire\Documents;
@@ -74,6 +76,9 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('exports', [ExportsController::class, 'index'])->name('exports.index');
     Route::get('exports/download', [ExportsController::class, 'download'])->name('exports.download');
+
+    Route::livewire('backups', Backups\Index::class)->name('backups.index');
+    Route::get('backups/{filename}', [BackupsController::class, 'download'])->name('backups.download');
 });
 
 require __DIR__.'/settings.php';

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Route;
 
 test('the application shell renders the french navigation', function () {
     $this->actingAs(User::factory()->create());
@@ -12,7 +13,7 @@ test('the application shell renders the french navigation', function () {
         ->assertSee('Tableau de bord - Landa', false)
         ->assertSee(__('navigation.dashboard'))
         ->assertSee(__('navigation.properties'))
-        ->assertSee(__('navigation.soon'));
+        ->assertSee(__('navigation.backup'));
 });
 
 test('the shell switches to right-to-left for arabic', function () {
@@ -45,13 +46,15 @@ test('the navigation exposes every required module', function () {
         ->toContain('navigation.backup');
 });
 
-test('navigation items without a route are rendered as disabled entries', function () {
-    $this->actingAs(User::factory()->create());
+test('every navigation item points to a registered route', function () {
+    $routes = collect(config('navigation.groups'))
+        ->flatMap(fn (array $group): array => $group['items'])
+        ->pluck('route');
 
-    $response = $this->get(route('dashboard'))->assertOk();
-
-    expect(config('navigation.groups'))->not->toBeEmpty();
+    expect($routes)->not->toBeEmpty();
     expect(route('dashboard'))->toContain('/dashboard');
 
-    $response->assertSee('disabled', false);
+    foreach ($routes as $route) {
+        expect(Route::has($route))->toBeTrue();
+    }
 });

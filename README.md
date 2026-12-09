@@ -223,6 +223,21 @@ Phase 8 introduces exports:
   an explicit label, and each file includes the applied context and generation
   date.
 
+Phase 9 introduces complete backups and restore:
+
+- **Complete archives** — each ZIP backup contains a consistent SQLite snapshot,
+  every private document and a manifest with version, creation time, sizes and
+  SHA-256 checksums.
+- **Secure restore** — restore requires explicit confirmation, validates the
+  manifest, archive paths and checksums, rejects traversal and disallowed file
+  types, checks SQLite integrity, and always creates a safety backup before
+  replacing live data.
+- **Backup management** — create, download, restore or delete backups from the
+  application. Existing archives can be restored, or an external ZIP can be
+  uploaded after validation.
+- **Off-site guidance** — the interface records the local backup folder and warns
+  that copies must be kept on a separate drive or off-site storage.
+
 ## Demo data
 
 In the local and development environments, seed a realistic example portfolio
@@ -272,9 +287,14 @@ Document management is implemented: uploads are stored on the private `local`
 disk and served through authenticated routes only. The maximum upload size is
 configured with `PROPERTY_UPLOAD_MAX_KB` (10 MB by default), and the disk can be
 changed with `PROPERTY_DOCUMENT_DISK`. Validate the `storage/app/private`
-directory is writable and included in backups. Exports, backups and restore are
-scheduled for later implementation phases; see
-`docs/OPENCODE_PROPERTY_MANAGER_SPEC.md`.
+directory is writable and included in backups.
+
+Backups are generated from the application and stored under
+`storage/app/private/backups` by default. They include the SQLite database,
+private documents and a checksummed manifest. Copy these archives to an external
+drive or off-site storage regularly: a backup on the same disk does not protect
+against hardware failure. Restore requires a file-based SQLite database; the
+in-memory test database is not restorable by design.
 
 ## Moving from SQLite to MySQL
 
@@ -304,7 +324,7 @@ Back up the SQLite database before switching if it already contains data.
 
 ## Project status
 
-Phases 1, 2, 3, 4, 5, 6, 7 and 8 are implemented:
+Phases 1, 2, 3, 4, 5, 6, 7, 8 and 9 are implemented:
 
 - foundation: single-owner authentication, French localization, navigation
   shell, dashboard and money utilities;
@@ -325,9 +345,12 @@ Phases 1, 2, 3, 4, 5, 6, 7 and 8 are implemented:
   utility, expense, performance and annual reports, real charts and activity
   lists;
 - exports: Excel and CSV datasets plus PDF portfolio, property, tenant, receipt,
-  utility and expense reports, with server-side generation and filters.
+  utility and expense reports, with server-side generation and filters;
+- backup and restore: complete checksummed ZIP archives of the SQLite database
+  and private documents, validated and safety-backed restore, download and
+  deletion, with off-site storage guidance.
 
-Backups are added in the next phase.
+Phase 10 final quality assurance remains.
 
 The authoritative requirements live in
 `docs/OPENCODE_PROPERTY_MANAGER_SPEC.md`.
