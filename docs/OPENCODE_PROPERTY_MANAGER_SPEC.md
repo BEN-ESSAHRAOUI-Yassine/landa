@@ -1901,3 +1901,59 @@ requirements from this point on.
 -   As in earlier phases, a phase is complete only when the Pest suite,
     Pint, PHPStan and the production frontend build all pass.
 
+# 36. Implementation decisions (Phase 8)
+
+## 36.1 Export formats and dependencies
+
+-   Exports are generated server-side by `App\Http\Controllers\ExportsController`
+    after authentication; the download endpoint always returns an attachment and
+    never exposes a filesystem path.
+-   No new package was added. Excel workbooks are real `.xlsx` files written
+    with PHP's `ZipArchive` and a minimal OOXML workbook (inline strings, bold
+    frozen header row, automatic column widths). CSV files are produced with
+    native streams and a UTF-8 BOM. PDF files use a small dependency-free
+    document writer with the built-in Helvetica and Courier fonts and WinAnsi
+    encoding for French text.
+-   Amounts are formatted in MAD with `App\Support\Money`. Unknown amounts use
+    the explicit translated label in every format and are never written as zero.
+    `Quantity` formats meter values and consumption.
+
+## 36.2 Data exports
+
+-   Excel and CSV support properties/units, tenants, contracts, rent charges,
+    rent payments, utility meters, meter readings, utility bills, utility
+    payments, expense categories, expenses and a monthly financial summary.
+-   Filters are date range, property, expense category and utility type, applied
+    to the relevant date column (billing month, payment date, reading date,
+    issue date or expense date). Empty dates mean no date restriction for data
+    exports.
+-   The financial summary uses the shared report service and therefore follows
+    the cash/obligation semantics of Phase 7.
+
+## 36.3 PDF reports
+
+-   Supported reports: monthly portfolio summary, annual portfolio summary,
+    property performance, tenant rent statement, rent receipt, utility summary
+    and general expenses report.
+-   PDF reports use the current month when no dates are provided, or an
+    inclusive custom range. The tenant statement requires a tenant, and the rent
+    receipt requires a rent payment; missing required parameters are reported as
+    validation errors.
+-   Every PDF includes the report title, period, generated date and page numbers.
+    Tables repeat their header row after page breaks, and long values are
+    truncated safely.
+
+## 36.4 Screens and verification
+
+-   The exports screen is a normal authenticated controller page at
+    `exports.index` with two forms (data exports and PDF reports). The
+    `exports.download` route validates format, dataset/report, dates and optional
+    property, category, utility type, tenant and payment filters.
+-   The navigation exports entry is enabled with a localized page title.
+-   Tests cover XLSX archive structure and sheet contents, CSV BOM and quoting,
+    date/property filtering, unknown-amount labels, financial summary output,
+    every PDF report, authenticated downloads for all three formats, invalid
+    datasets and missing report parameters, guest denial and screen access.
+-   As in earlier phases, a phase is complete only when the Pest suite,
+    Pint, PHPStan and the production frontend build all pass.
+

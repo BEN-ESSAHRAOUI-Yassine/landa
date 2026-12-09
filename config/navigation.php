@@ -184,6 +184,7 @@ return [
         'documents.show' => 'documents.document_details',
         'documents.edit' => 'documents.edit_document',
         'reports.index' => 'navigation.reports',
+        'exports.index' => 'navigation.exports',
         'profile.edit' => 'common.profile',
         'appearance.edit' => 'common.appearance',
         'security.edit' => 'common.security',
