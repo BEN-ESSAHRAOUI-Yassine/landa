@@ -8,6 +8,8 @@ use App\Enums\PaymentMethod;
 use App\Enums\PropertyType;
 use App\Enums\UtilityMeterStatus;
 use App\Enums\UtilityType;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\Property;
 use App\Models\RentalContract;
 use App\Models\RentCharge;
@@ -83,6 +85,7 @@ class DemoDataSeeder extends Seeder
 
         $this->seedRent($apartmentOneContract, $apartmentTwoContract, $villaContract);
         $this->seedUtilities($alAmal, $villa, $apartmentOne, $apartmentTwo, $villaUnit);
+        $this->seedExpenses($alAmal, $villa, $local, $apartmentOne, $apartmentThree, $villaUnit, $shop);
     }
 
     private function seedRent(
@@ -215,6 +218,142 @@ class DemoDataSeeder extends Seeder
                 $this->payBill($current, (int) $current->amount_centimes, PaymentMethod::Cash);
             }
         }
+    }
+
+    private function seedExpenses(
+        Property $alAmal,
+        Property $villa,
+        Property $local,
+        Unit $apartmentOne,
+        Unit $apartmentThree,
+        Unit $villaUnit,
+        Unit $shop,
+    ): void {
+        $categories = [];
+
+        foreach ([
+            'Maintenance',
+            'Réparations',
+            'Plomberie',
+            'Réparations électriques',
+            'Peinture',
+            'Nettoyage',
+            'Charges de syndic',
+            'Assurance',
+            'Taxes',
+            'Sécurité',
+            'Jardinage',
+            'Internet',
+            'Autres',
+        ] as $name) {
+            $categories[$name] = $this->expenseCategory($name);
+        }
+
+        $lastMonth = now()->subMonth()->startOfMonth();
+        $thisMonth = now()->startOfMonth();
+
+        $this->expense([
+            'property_id' => $alAmal->id,
+            'unit_id' => $apartmentOne->id,
+            'expense_category_id' => $categories['Plomberie']->id,
+            'description' => 'Réparation de la plomberie de l’appartement 1',
+            'amount_centimes' => 85000,
+            'expense_date' => $lastMonth->copy()->addDays(8)->toDateString(),
+            'is_paid' => true,
+            'payment_date' => $lastMonth->copy()->addDays(8)->toDateString(),
+            'payment_method' => PaymentMethod::Cash,
+            'payment_reference' => null,
+            'notes' => 'Remplacement d’un siphon et d’un robinet.',
+        ]);
+
+        $this->expense([
+            'property_id' => $alAmal->id,
+            'unit_id' => null,
+            'expense_category_id' => $categories['Charges de syndic']->id,
+            'description' => 'Charges de syndic de la résidence Al Amal',
+            'amount_centimes' => 120000,
+            'expense_date' => $thisMonth->copy()->addDays(3)->toDateString(),
+            'is_paid' => false,
+            'payment_date' => null,
+            'payment_method' => null,
+            'payment_reference' => null,
+            'notes' => null,
+        ]);
+
+        $this->expense([
+            'property_id' => $alAmal->id,
+            'unit_id' => $apartmentThree->id,
+            'expense_category_id' => $categories['Peinture']->id,
+            'description' => 'Peinture de l’appartement 3',
+            'amount_centimes' => null,
+            'expense_date' => $lastMonth->copy()->addDays(12)->toDateString(),
+            'is_paid' => true,
+            'payment_date' => $lastMonth->copy()->addDays(12)->toDateString(),
+            'payment_method' => PaymentMethod::BankTransfer,
+            'payment_reference' => 'VIR-PEINTURE-03',
+            'notes' => 'Devis en attente de facture définitive.',
+        ]);
+
+        $this->expense([
+            'property_id' => $villa->id,
+            'unit_id' => $villaUnit->id,
+            'expense_category_id' => $categories['Jardinage']->id,
+            'description' => 'Entretien du jardin de la villa',
+            'amount_centimes' => 40000,
+            'expense_date' => $thisMonth->copy()->addDays(5)->toDateString(),
+            'is_paid' => false,
+            'payment_date' => null,
+            'payment_method' => null,
+            'payment_reference' => null,
+            'notes' => null,
+        ]);
+
+        $this->expense([
+            'property_id' => $villa->id,
+            'unit_id' => null,
+            'expense_category_id' => $categories['Assurance']->id,
+            'description' => 'Assurance annuelle de la villa',
+            'amount_centimes' => null,
+            'expense_date' => $thisMonth->copy()->addDays(1)->toDateString(),
+            'is_paid' => false,
+            'payment_date' => null,
+            'payment_method' => null,
+            'payment_reference' => null,
+            'notes' => 'Prime à confirmer avec l’assureur.',
+        ]);
+
+        $this->expense([
+            'property_id' => $local->id,
+            'unit_id' => $shop->id,
+            'expense_category_id' => $categories['Internet']->id,
+            'description' => 'Abonnement internet du local commercial',
+            'amount_centimes' => 30000,
+            'expense_date' => $lastMonth->copy()->addDays(2)->toDateString(),
+            'is_paid' => true,
+            'payment_date' => $lastMonth->copy()->addDays(2)->toDateString(),
+            'payment_method' => PaymentMethod::BankTransfer,
+            'payment_reference' => 'NET-2026-11',
+            'notes' => null,
+        ]);
+    }
+
+    private function expenseCategory(string $name): ExpenseCategory
+    {
+        return ExpenseCategory::query()->firstOrCreate(
+            ['name_key' => ExpenseCategory::normalizeName($name)],
+            ['name' => $name],
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function expense(array $attributes): Expense
+    {
+        return Expense::query()->firstOrCreate(
+            ['description' => $attributes['description']],
+            $attributes,
+        );
     }
 
     private function meter(

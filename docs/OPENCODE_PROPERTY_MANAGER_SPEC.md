@@ -1681,3 +1681,75 @@ requirements from this point on.
 -   As in earlier phases, a phase is complete only when the Pest suite,
     Pint, PHPStan and the production frontend build all pass.
 
+# 33. Implementation decisions (Phase 5)
+
+## 33.1 Expense categories
+
+-   `expense_categories` stores a name, an optional description, icon and
+    colour, and an `archived_at` timestamp. Categories are never deleted;
+    they are archived and can be restored.
+-   Names are normalized to a lower-cased, whitespace-collapsed `name_key`
+    with a unique index, so duplicate names are detected
+    case-insensitively. Renaming a category keeps its relationships to
+    historical expenses.
+-   Categories can be created, edited, archived and restored from a
+    dedicated screen, and a new category can be created inline from the
+    Add Expense form.
+-   The demo seeder creates the suggested starter categories, but the list
+    is not hardcoded anywhere in application logic.
+
+## 33.2 Expenses
+
+-   `expenses` stores an optional property and unit, an optional category,
+    a description, a nullable `amount_centimes`, an expense date, a
+    `is_paid` flag, optional payment metadata (date, method, reference),
+    notes and an `archived_at` timestamp.
+-   The amount and the payment status are independent. A null amount is
+    the canonical representation of an unknown amount; it is never coerced
+    to zero. Entering or changing the amount never changes `is_paid`.
+    Payment metadata can be recorded even when the amount is unknown.
+-   The form includes an explicit Paid checkbox. Selecting it reveals the
+    optional payment date, method and reference fields.
+-   When a unit is selected, the property is derived from the unit.
+    Portfolio-wide expenses leave both property and unit empty; property
+    expenses leave the unit empty.
+-   Expenses are archived and restored rather than deleted. Archived
+    expenses cannot be edited until restored.
+
+## 33.3 Totals and filters
+
+-   Monetary totals only sum known amounts. Unknown-amount expenses are
+    counted separately and never contribute to paid or unpaid totals.
+-   The expense list supports search (description, category, property,
+    unit, reference or notes), category, payment, amount-known/unknown,
+    property, month and active/archived filters.
+-   Summary cards show known paid totals, known unpaid totals, and the
+    number of unknown amounts, alongside paid and unpaid record counts.
+
+## 33.4 Screens, routes and auditing
+
+-   Expense routes: `expenses.index`, `expenses.create`, `expenses.show`
+    and `expenses.edit`; category route: `expense-categories.index`.
+-   The create routes are registered before the `{expense}` route.
+    Expense screens follow the existing Flux UI patterns: summary cards,
+    filters, detail and audit panels, status badges and empty states.
+-   Creating, updating, archiving and restoring expenses and categories
+    append `expense.*` and `expense_category.*` audit entries, labelled
+    through `lang/{fr,en}/expenses.php`.
+-   Navigation entries for expenses and expense categories are active in
+    the Finance group, with localized French and English titles.
+
+## 33.5 Development data and verification
+
+-   `DemoDataSeeder` creates the starter categories and six expenses that
+    cover known/unknown amounts and paid/unpaid combinations, without
+    duplicating data when run twice.
+-   Tests cover category creation, case-insensitive duplicate protection,
+    renaming and archiving without losing expenses, inline category
+    creation, known and unknown amounts, independence of the paid flag and
+    amount, deriving the property from a unit, unknown-amount exclusion
+    from totals, filters, archival, audit entries, access to every expense
+    screen and the extended demo seeder.
+-   As in earlier phases, a phase is complete only when the Pest suite,
+    Pint, PHPStan and the production frontend build all pass.
+

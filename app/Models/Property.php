@@ -88,6 +88,14 @@ class Property extends Model
     }
 
     /**
+     * @return HasMany<Expense, $this>
+     */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
+    /**
      * @param  Builder<Property>  $query
      */
     public function scopeActive(Builder $query): void

@@ -85,6 +85,14 @@ class Unit extends Model
     }
 
     /**
+     * @return HasMany<Expense, $this>
+     */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
+    /**
      * @return HasOne<RentalContract, $this>
      */
     public function currentContract(): HasOne
