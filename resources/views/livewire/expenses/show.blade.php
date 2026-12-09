@@ -121,6 +121,11 @@
         </dl>
     </flux:card>
 
+    <x-documents-panel
+        :documents="$expense->documents"
+        :create-url="route('documents.create', ['expense' => $expense->id, 'category' => 'expense_receipt'])"
+    />
+
     <div class="space-y-3">
         <flux:heading size="lg">{{ __('expenses.audit_trail') }}</flux:heading>
 

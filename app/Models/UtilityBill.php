@@ -122,6 +122,14 @@ class UtilityBill extends Model
     }
 
     /**
+     * @return HasMany<Document, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    /**
      * @param  Builder<UtilityBill>  $query
      */
     public function scopeForType(Builder $query, UtilityType $type): void

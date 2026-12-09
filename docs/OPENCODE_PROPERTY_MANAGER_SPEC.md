@@ -1753,3 +1753,75 @@ requirements from this point on.
 -   As in earlier phases, a phase is complete only when the Pest suite,
     Pint, PHPStan and the production frontend build all pass.
 
+# 34. Implementation decisions (Phase 6)
+
+## 34.1 Document metadata and storage
+
+-   `documents` stores the category, original filename, generated storage
+    filename, MIME type, size in bytes, disk, path, optional description and
+    upload timestamp, plus explicit nullable foreign keys for a property,
+    unit, tenant, rental contract, rent charge, rent payment, utility bill,
+    utility payment, expense and meter reading.
+-   Files are stored on the private disk configured by
+    `property.documents.disk` (`local` by default) under
+    `property.documents.path`. Storage names are random UUIDs with a
+    validated extension; user-supplied names never become paths.
+-   The upload limit is configured with `property.documents.max_kilobytes`
+    (`PROPERTY_UPLOAD_MAX_KB`, 10 MB by default). Allowed formats are PDF,
+    JPG/JPEG, PNG and WEBP, validated by extension, server-guessed MIME type
+    and size in the storage service.
+-   Editing a document can replace its file. The previous file is deleted
+    only after the new record is saved and only when no other document row
+    references the same disk and path. Deleting a document removes its row
+    first and then its file, so a failed file deletion leaves an orphan file
+    rather than a broken record.
+
+## 34.2 Secure access and previews
+
+-   Files are served by authenticated controller routes `documents.download`
+    and `documents.preview`. Neither route accepts a path from the request;
+    the path is always read from the document record.
+-   Paths are checked before touching the filesystem: absolute paths and any
+    segment containing `..` are rejected with a 404, and only paths inside the
+    configured document directory are served. Missing or unreadable files
+    also return 404.
+-   Downloads use an attachment disposition and the original filename.
+    Previews use an inline disposition and are limited to images and PDFs.
+    Responses set `X-Content-Type-Options: nosniff`, `no-store` caching and a
+    `no-referrer` policy.
+-   The interface never renders storage paths or generated filenames; it only
+    exposes document IDs through the download and preview routes.
+
+## 34.3 Screens, links and auditing
+
+-   Document routes: `documents.index`, `documents.create`,
+    `documents.show`, `documents.edit`, `documents.download` and
+    `documents.preview`. The create route is registered before the
+    `{document}` route.
+-   The upload and edit form supports a category, description, property and
+    unit, plus one optional link chosen through a type selector. Linking a
+    contract, charge, payment, bill, expense or reading derives the property
+    and unit when they are available.
+-   Attachment panels with an upload shortcut and the attached document list
+    are shown on property, contract, rent charge, utility bill and expense
+    pages. The upload form can be prefilled from query parameters.
+-   The document list supports search (filename, description, property or
+    tenant) and filters by category and property, with total count and storage
+    usage summaries.
+-   Creating, updating and deleting documents append `document.created`,
+    `document.updated` and `document.deleted` audit entries, labelled through
+    `lang/{fr,en}/documents.php`. Deletion requires confirmation in the UI.
+
+## 34.4 Verification
+
+-   Tests cover metadata persistence, safe generated filenames, record links
+    and location derivation, query-parameter prefill, invalid types,
+    oversized uploads, authenticated download and preview responses, guest
+    denial, traversal rejection, deletion of records and files, file
+    replacement, search and category filters, invalid links, and attachment
+    panels on related pages.
+-   Documents are not seeded by the demo seeder because they require real
+    files; the document center starts empty in a fresh demo database.
+-   As in earlier phases, a phase is complete only when the Pest suite,
+    Pint, PHPStan and the production frontend build all pass.
+

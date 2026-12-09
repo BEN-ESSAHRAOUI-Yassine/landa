@@ -83,6 +83,7 @@ class Show extends Component
     private function loadUnits(): void
     {
         $this->property->load([
+            'documents',
             'units' => fn (HasMany $query) => $query
                 ->with(['currentContract.tenant'])
                 ->orderBy('name'),

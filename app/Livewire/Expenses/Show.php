@@ -69,6 +69,6 @@ class Show extends Component
 
     private function loadRelations(): void
     {
-        $this->expense->load(['category', 'property', 'unit.property']);
+        $this->expense->load(['category', 'property', 'unit.property', 'documents']);
     }
 }

@@ -175,7 +175,7 @@ class Show extends Component
 
     private function loadRelations(): void
     {
-        $this->bill->load(['property', 'unit.property', 'meter']);
+        $this->bill->load(['property', 'unit.property', 'meter', 'documents']);
     }
 
     private function fillAmountWithBalance(): void

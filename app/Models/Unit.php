@@ -93,6 +93,14 @@ class Unit extends Model
     }
 
     /**
+     * @return HasMany<Document, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    /**
      * @return HasOne<RentalContract, $this>
      */
     public function currentContract(): HasOne

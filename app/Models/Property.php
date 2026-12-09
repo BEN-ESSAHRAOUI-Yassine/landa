@@ -96,6 +96,14 @@ class Property extends Model
     }
 
     /**
+     * @return HasMany<Document, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    /**
      * @param  Builder<Property>  $query
      */
     public function scopeActive(Builder $query): void

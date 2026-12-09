@@ -206,6 +206,11 @@
         @endif
     </div>
 
+    <x-documents-panel
+        :documents="$charge->documents"
+        :create-url="route('documents.create', ['charge' => $charge->id, 'category' => 'rent_receipt'])"
+    />
+
     <div class="space-y-3">
         <flux:heading size="lg">{{ __('rent.audit_trail') }}</flux:heading>
 
