@@ -209,6 +209,20 @@ Phase 7 introduces the dashboard and financial reports:
   data, with recent payments, expenses, documents, overdue rent, unpaid utility
   bills and upcoming due dates on the dashboard.
 
+Phase 8 introduces exports:
+
+- **Excel and CSV data exports** — properties, tenants, contracts, rent charges
+  and payments, utility meters/readings/bills/payments, expense categories,
+  expenses and a monthly financial summary, with date, property, category and
+  utility-type filters.
+- **PDF reports** — monthly and annual portfolio summaries, property reports,
+  tenant rent statements, rent receipts, utility summaries and expense reports.
+- **Server-side generation** — no new dependencies: XLSX workbooks are written
+  directly with ZipArchive, CSV uses native streams, and PDFs are generated with
+  a small built-in PDF writer. Amounts are formatted in MAD, unknown amounts use
+  an explicit label, and each file includes the applied context and generation
+  date.
+
 ## Demo data
 
 In the local and development environments, seed a realistic example portfolio
@@ -290,7 +304,7 @@ Back up the SQLite database before switching if it already contains data.
 
 ## Project status
 
-Phases 1, 2, 3, 4, 5, 6 and 7 are implemented:
+Phases 1, 2, 3, 4, 5, 6, 7 and 8 are implemented:
 
 - foundation: single-owner authentication, French localization, navigation
   shell, dashboard and money utilities;
@@ -309,9 +323,11 @@ Phases 1, 2, 3, 4, 5, 6 and 7 are implemented:
   with confirmation and an audit trail;
 - dashboard and reports: portfolio KPIs, cash versus obligation bases, rent,
   utility, expense, performance and annual reports, real charts and activity
-  lists.
+  lists;
+- exports: Excel and CSV datasets plus PDF portfolio, property, tenant, receipt,
+  utility and expense reports, with server-side generation and filters.
 
-Exports and backups are added in later phases.
+Backups are added in the next phase.
 
 The authoritative requirements live in
 `docs/OPENCODE_PROPERTY_MANAGER_SPEC.md`.

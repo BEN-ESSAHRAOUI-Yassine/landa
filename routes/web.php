@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\ExportsController;
 use App\Livewire\Contracts;
 use App\Livewire\Dashboard;
 use App\Livewire\Documents;
@@ -70,6 +71,9 @@ Route::middleware(['auth'])->group(function () {
     Route::livewire('documents/{document}/edit', Documents\Form::class)->name('documents.edit');
 
     Route::livewire('reports', Reports\Index::class)->name('reports.index');
+
+    Route::get('exports', [ExportsController::class, 'index'])->name('exports.index');
+    Route::get('exports/download', [ExportsController::class, 'download'])->name('exports.download');
 });
 
 require __DIR__.'/settings.php';
