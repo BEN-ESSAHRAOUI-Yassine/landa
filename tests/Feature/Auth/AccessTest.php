@@ -19,7 +19,7 @@ test('the root url redirects to the dashboard', function () {
 });
 
 test('guests are redirected to login from the core module screens', function () {
-    foreach (['properties.index', 'tenants.index', 'contracts.index', 'rent.index', 'rent.generate', 'electricity.index', 'electricity.meters.create', 'water.index', 'water.meters.create', 'utility-bills.index', 'utility-bills.create', 'expenses.index', 'expenses.create', 'expense-categories.index', 'documents.index', 'documents.create', 'reports.index', 'exports.index'] as $route) {
+    foreach (['properties.index', 'tenants.index', 'contracts.index', 'rent.index', 'rent.generate', 'electricity.index', 'electricity.meters.create', 'water.index', 'water.meters.create', 'utility-bills.index', 'utility-bills.create', 'expenses.index', 'expenses.create', 'expense-categories.index', 'documents.index', 'documents.create', 'reports.index', 'exports.index', 'backups.index'] as $route) {
         $this->get(route($route))->assertRedirect(route('login'));
     }
 });

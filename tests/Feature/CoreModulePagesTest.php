@@ -70,6 +70,7 @@ test('the owner can open every core module page', function () {
         route('documents.edit', $document),
         route('reports.index'),
         route('exports.index'),
+        route('backups.index'),
     ];
 
     foreach ($urls as $url) {

@@ -1957,3 +1957,68 @@ requirements from this point on.
 -   As in earlier phases, a phase is complete only when the Pest suite,
     Pint, PHPStan and the production frontend build all pass.
 
+# 37. Implementation decisions (Phase 9)
+
+## 37.1 Backup archive
+
+-   `App\Services\Backup\BackupService` creates a ZIP containing
+    `manifest.json`, `database/database.sqlite` and every private document
+    under `documents/`.
+-   The SQLite snapshot is created with `VACUUM INTO`, which works for both
+    file-based and in-memory connections and produces a consistent copy.
+    Backups are refused for non-SQLite connections with a clear message.
+-   The manifest stores the backup version (`property.backups.version`, 1),
+    creation time, application name and timezone, the database path, size and
+    SHA-256, and every document path, size and SHA-256. Hidden files and
+    symlinks are never included.
+-   Archives are stored on the private backup disk under
+    `property.backups.path` (`backups` by default), with collision-safe
+    generated names. Generated names follow
+    `landa-backup-YYYYmmdd-HHmmss.zip`.
+
+## 37.2 Restore validation
+
+-   Restore requires explicit confirmation. It validates the ZIP structure,
+    manifest version and required fields before touching live data.
+-   Archive entries are rejected when they are absolute, contain `..` or null
+    bytes, use backslashes to escape, are duplicated, or are outside
+    `manifest.json`, `database/` and `documents/`. Extraction writes streams
+    to explicitly resolved paths and never follows archive symlinks.
+-   Manifest and actual entry sizes must match, the total uncompressed size is
+    capped by `property.backups.max_restore_bytes`, and every database and
+    document entry is verified against its SHA-256.
+-   Restored documents are limited to the configured document extensions and
+    MIME types. The restored SQLite file must pass `PRAGMA integrity_check`
+    and contain the `users` and `migrations` tables.
+
+## 37.3 Restore process
+
+-   A safety backup is always created before replacing live data. The safety
+    archive is retained even after a successful restore; temporary database
+    and document copies used for rollback are removed.
+-   The live database file is replaced after closing the active connection, and
+    WAL/SHM sidecar files are removed first. The previous database and
+    documents directory are kept aside until the new data is in place. Any
+    failure copies the database back and restores the previous documents
+    directory, so a failed restore does not silently corrupt existing data.
+-   Restore is only possible with a file-based SQLite database. In-memory test
+    databases are intentionally not restorable.
+-   Document relationships are preserved because the database snapshot and the
+    document files are restored together from the same archive.
+
+## 37.4 Screens, storage and verification
+
+-   The backups screen at `backups.index` lists archives with creation time and
+    size, and supports create, download, restore and delete. External ZIP files
+    can be uploaded for restore. Downloads use the authenticated
+    `backups.download` route and never expose private paths.
+-   The interface documents the local backup folder and warns that backups must
+    be copied to a separate drive or off-site storage.
+-   Tests cover archive contents and manifest, checksums, safety backups,
+    database and document replacement, confirmation requirements, traversal
+    rejection, checksum tampering, missing manifests, external uploads,
+    listing, deletion, authenticated downloads, guest denial and filename
+    traversal.
+-   As in earlier phases, a phase is complete only when the Pest suite,
+    Pint, PHPStan and the production frontend build all pass.
+
