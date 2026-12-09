@@ -242,6 +242,11 @@
         @endif
     </div>
 
+    <x-documents-panel
+        :documents="$bill->documents"
+        :create-url="route('documents.create', ['bill' => $bill->id, 'category' => $bill->utility_type->value === 'water' ? 'water_invoice' : 'electricity_invoice'])"
+    />
+
     <div class="space-y-3">
         <flux:heading size="lg">{{ __('utilities.audit_trail') }}</flux:heading>
 

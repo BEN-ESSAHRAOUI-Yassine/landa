@@ -179,6 +179,20 @@ Phase 5 introduces general expenses:
   from monetary totals. Expenses are searchable and filterable by category,
   payment status, amount state, property, month and archive state.
 
+Phase 6 introduces documents:
+
+- **Document center** — upload PDFs, JPG, PNG and WEBP files with a category,
+  description and optional links to a property, unit, tenant, contract, rent
+  charge or payment, utility bill or payment, expense or meter reading.
+- **Private storage** — files are stored on the private `local` disk with
+  generated names, validated by extension, MIME type and size, and served only
+  through authenticated download and preview routes. Storage paths are never
+  exposed in the interface.
+- **Preview and attachment flows** — images are previewed inline, PDFs open in
+  the browser, and attached documents appear on property, contract, rent charge,
+  utility bill and expense pages. Deletion requires confirmation and writes an
+  audit entry.
+
 ## Demo data
 
 In the local and development environments, seed a realistic example portfolio
@@ -224,9 +238,13 @@ database.
 
 ## Documents and backups
 
-Uploaded documents are stored on the private `local` disk and are never publicly
-accessible. Document management, exports, backups and restore are scheduled for
-later implementation phases; see `docs/OPENCODE_PROPERTY_MANAGER_SPEC.md`.
+Document management is implemented: uploads are stored on the private `local`
+disk and served through authenticated routes only. The maximum upload size is
+configured with `PROPERTY_UPLOAD_MAX_KB` (10 MB by default), and the disk can be
+changed with `PROPERTY_DOCUMENT_DISK`. Validate the `storage/app/private`
+directory is writable and included in backups. Exports, backups and restore are
+scheduled for later implementation phases; see
+`docs/OPENCODE_PROPERTY_MANAGER_SPEC.md`.
 
 ## Moving from SQLite to MySQL
 
@@ -256,7 +274,7 @@ Back up the SQLite database before switching if it already contains data.
 
 ## Project status
 
-Phases 1, 2, 3, 4 and 5 are implemented:
+Phases 1, 2, 3, 4, 5 and 6 are implemented:
 
 - foundation: single-owner authentication, French localization, navigation
   shell, dashboard and money utilities;
@@ -269,9 +287,12 @@ Phases 1, 2, 3, 4 and 5 are implemented:
   statuses and an audit trail;
 - general expenses: dynamic categories, inline category creation, archival,
   expenses with nullable amounts, an independent Paid checkbox, payment
-  metadata, filters, totals that exclude unknown amounts and an audit trail.
+  metadata, filters, totals that exclude unknown amounts and an audit trail;
+- documents: private uploads, secure downloads and previews, metadata and
+  record links, attachment panels on related pages, search, filters, deletion
+  with confirmation and an audit trail.
 
-Documents, reports, exports and backups are added in later phases.
+Reports, exports and backups are added in later phases.
 
 The authoritative requirements live in
 `docs/OPENCODE_PROPERTY_MANAGER_SPEC.md`.

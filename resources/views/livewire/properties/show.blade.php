@@ -168,4 +168,9 @@
             </flux:card>
         @endif
     </div>
+
+    <x-documents-panel
+        :documents="$property->documents"
+        :create-url="route('documents.create', ['property' => $property->id, 'category' => 'property_photo'])"
+    />
 </div>

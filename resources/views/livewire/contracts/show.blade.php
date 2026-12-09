@@ -117,6 +117,11 @@
         </dl>
     </flux:card>
 
+    <x-documents-panel
+        :documents="$contract->documents"
+        :create-url="route('documents.create', ['contract' => $contract->id, 'category' => 'contract'])"
+    />
+
     @if (in_array($contract->status->value, ['draft', 'active'], true))
         <flux:card class="p-6">
             <flux:heading>{{ __('contracts.terminate') }}</flux:heading>

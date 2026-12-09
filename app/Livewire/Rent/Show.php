@@ -180,6 +180,7 @@ class Show extends Component
         $this->charge->load([
             'contract.unit.property',
             'contract.tenant',
+            'documents',
         ]);
     }
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Document;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Property;
@@ -26,6 +27,7 @@ test('the owner can open every core module page', function () {
     $bill = UtilityBill::factory()->create(['property_id' => $property->id]);
     $expense = Expense::factory()->create(['property_id' => $property->id]);
     ExpenseCategory::factory()->create();
+    $document = Document::factory()->create(['property_id' => $property->id]);
 
     $urls = [
         route('properties.index'),
@@ -62,6 +64,10 @@ test('the owner can open every core module page', function () {
         route('expenses.show', $expense),
         route('expenses.edit', $expense),
         route('expense-categories.index'),
+        route('documents.index'),
+        route('documents.create'),
+        route('documents.show', $document),
+        route('documents.edit', $document),
     ];
 
     foreach ($urls as $url) {

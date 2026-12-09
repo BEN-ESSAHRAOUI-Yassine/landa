@@ -93,6 +93,14 @@ class RentCharge extends Model
     }
 
     /**
+     * @return HasMany<Document, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    /**
      * @param  Builder<RentCharge>  $query
      */
     public function scopeForMonth(Builder $query, CarbonInterface $month): void

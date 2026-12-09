@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\DocumentController;
 use App\Livewire\Contracts;
 use App\Livewire\Dashboard;
+use App\Livewire\Documents;
 use App\Livewire\ExpenseCategories;
 use App\Livewire\Expenses;
 use App\Livewire\Properties;
@@ -58,6 +60,13 @@ Route::middleware(['auth'])->group(function () {
     Route::livewire('expenses/{expense}/edit', Expenses\Form::class)->name('expenses.edit');
 
     Route::livewire('expense-categories', ExpenseCategories\Index::class)->name('expense-categories.index');
+
+    Route::livewire('documents', Documents\Index::class)->name('documents.index');
+    Route::livewire('documents/create', Documents\Form::class)->name('documents.create');
+    Route::get('documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
+    Route::get('documents/{document}/preview', [DocumentController::class, 'preview'])->name('documents.preview');
+    Route::livewire('documents/{document}', Documents\Show::class)->name('documents.show');
+    Route::livewire('documents/{document}/edit', Documents\Form::class)->name('documents.edit');
 });
 
 require __DIR__.'/settings.php';

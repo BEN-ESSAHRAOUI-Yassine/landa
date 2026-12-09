@@ -108,6 +108,7 @@ class Show extends Component
         $this->contract->load([
             'unit.property',
             'tenant',
+            'documents',
         ]);
     }
 }
