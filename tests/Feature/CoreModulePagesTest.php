@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\Property;
 use App\Models\RentalContract;
 use App\Models\RentCharge;
@@ -22,6 +24,8 @@ test('the owner can open every core module page', function () {
     $meter = UtilityMeter::factory()->create(['property_id' => $property->id]);
     $waterMeter = UtilityMeter::factory()->water()->create(['property_id' => $property->id]);
     $bill = UtilityBill::factory()->create(['property_id' => $property->id]);
+    $expense = Expense::factory()->create(['property_id' => $property->id]);
+    ExpenseCategory::factory()->create();
 
     $urls = [
         route('properties.index'),
@@ -53,6 +57,11 @@ test('the owner can open every core module page', function () {
         route('utility-bills.create'),
         route('utility-bills.show', $bill),
         route('utility-bills.edit', $bill),
+        route('expenses.index'),
+        route('expenses.create'),
+        route('expenses.show', $expense),
+        route('expenses.edit', $expense),
+        route('expense-categories.index'),
     ];
 
     foreach ($urls as $url) {

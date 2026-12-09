@@ -164,6 +164,21 @@ Phase 4 introduces utilities:
   and payments against unknown amounts, and void a payment with a mandatory
   reason. Balances and statuses are derived, with an audit trail.
 
+Phase 5 introduces general expenses:
+
+- **Expense categories** — manage unlimited custom categories with an optional
+  description, icon and colour. Categories are archived and restored instead of
+  deleted, names are unique regardless of case, and a category can be created
+  directly from the expense form.
+- **General expenses** — record repairs, maintenance, insurance, taxes and other
+  portfolio costs against a property, a unit or the whole portfolio. Amounts may
+  be left unknown, and the Paid checkbox is independent from the amount: an
+  unknown-amount expense can still be paid, with an optional payment date,
+  method and reference.
+- **Totals and filters** — unknown amounts are counted separately and excluded
+  from monetary totals. Expenses are searchable and filterable by category,
+  payment status, amount state, property, month and archive state.
+
 ## Demo data
 
 In the local and development environments, seed a realistic example portfolio
@@ -176,9 +191,10 @@ php artisan db:seed
 The demo seeder creates three properties, six units, four tenants and five
 contracts in different statuses, then generates three months of rent charges
 with a mix of full, partial and unpaid payments. It also creates electricity and
-water meters with readings, bills and utility payments. It is idempotent and
-never creates the owner account. It is not run in production or test
-environments.
+water meters with readings, bills and utility payments, plus a set of expense
+categories and general expenses covering known and unknown amounts. It is
+idempotent and never creates the owner account. It is not run in production or
+test environments.
 
 ## Tests and quality checks
 
@@ -240,7 +256,7 @@ Back up the SQLite database before switching if it already contains data.
 
 ## Project status
 
-Phases 1, 2, 3 and 4 are implemented:
+Phases 1, 2, 3, 4 and 5 are implemented:
 
 - foundation: single-owner authentication, French localization, navigation
   shell, dashboard and money utilities;
@@ -250,10 +266,12 @@ Phases 1, 2, 3 and 4 are implemented:
   derived statuses, voiding with a reason and an audit trail;
 - utilities: electricity and water meters, chronological readings and
   consumption, utility bills with optional amounts, payments, balances,
-  statuses and an audit trail.
+  statuses and an audit trail;
+- general expenses: dynamic categories, inline category creation, archival,
+  expenses with nullable amounts, an independent Paid checkbox, payment
+  metadata, filters, totals that exclude unknown amounts and an audit trail.
 
-Expenses, documents, reports, exports and backups are added in later
-phases.
+Documents, reports, exports and backups are added in later phases.
 
 The authoritative requirements live in
 `docs/OPENCODE_PROPERTY_MANAGER_SPEC.md`.

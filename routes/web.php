@@ -2,6 +2,8 @@
 
 use App\Livewire\Contracts;
 use App\Livewire\Dashboard;
+use App\Livewire\ExpenseCategories;
+use App\Livewire\Expenses;
 use App\Livewire\Properties;
 use App\Livewire\Rent;
 use App\Livewire\Tenants;
@@ -49,6 +51,13 @@ Route::middleware(['auth'])->group(function () {
     Route::livewire('utility-bills/create', Utilities\Bills\Form::class)->name('utility-bills.create');
     Route::livewire('utility-bills/{bill}', Utilities\Bills\Show::class)->name('utility-bills.show');
     Route::livewire('utility-bills/{bill}/edit', Utilities\Bills\Form::class)->name('utility-bills.edit');
+
+    Route::livewire('expenses', Expenses\Index::class)->name('expenses.index');
+    Route::livewire('expenses/create', Expenses\Form::class)->name('expenses.create');
+    Route::livewire('expenses/{expense}', Expenses\Show::class)->name('expenses.show');
+    Route::livewire('expenses/{expense}/edit', Expenses\Form::class)->name('expenses.edit');
+
+    Route::livewire('expense-categories', ExpenseCategories\Index::class)->name('expense-categories.index');
 });
 
 require __DIR__.'/settings.php';

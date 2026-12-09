@@ -91,6 +91,10 @@ class AuditLog extends Model
             return __('utilities.audit.actions.'.$this->action);
         }
 
+        if (str_starts_with($this->action, 'expense_category.') || str_starts_with($this->action, 'expense.')) {
+            return __('expenses.audit.actions.'.$this->action);
+        }
+
         return __('rent.audit.actions.'.$this->action);
     }
 }
