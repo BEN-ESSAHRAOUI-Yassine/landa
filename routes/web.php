@@ -8,6 +8,7 @@ use App\Livewire\ExpenseCategories;
 use App\Livewire\Expenses;
 use App\Livewire\Properties;
 use App\Livewire\Rent;
+use App\Livewire\Reports;
 use App\Livewire\Tenants;
 use App\Livewire\Units;
 use App\Livewire\Utilities;
@@ -67,6 +68,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('documents/{document}/preview', [DocumentController::class, 'preview'])->name('documents.preview');
     Route::livewire('documents/{document}', Documents\Show::class)->name('documents.show');
     Route::livewire('documents/{document}/edit', Documents\Form::class)->name('documents.edit');
+
+    Route::livewire('reports', Reports\Index::class)->name('reports.index');
 });
 
 require __DIR__.'/settings.php';

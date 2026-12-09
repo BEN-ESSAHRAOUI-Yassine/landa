@@ -100,6 +100,18 @@ class Expense extends Model
     /**
      * @param  Builder<Expense>  $query
      */
+    public function scopeForProperty(Builder $query, int $propertyId): void
+    {
+        $query->where(function (Builder $query) use ($propertyId): void {
+            $query->where('property_id', $propertyId)
+                ->orWhereHas('unit', fn (Builder $query) => $query
+                    ->where('property_id', $propertyId));
+        });
+    }
+
+    /**
+     * @param  Builder<Expense>  $query
+     */
     public function scopeActive(Builder $query): void
     {
         $query->whereNull('archived_at');

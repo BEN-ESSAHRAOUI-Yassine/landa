@@ -132,6 +132,32 @@ class UtilityBill extends Model
     /**
      * @param  Builder<UtilityBill>  $query
      */
+    public function scopeForProperty(Builder $query, int $propertyId): void
+    {
+        $query->where(function (Builder $query) use ($propertyId): void {
+            $query->where('property_id', $propertyId)
+                ->orWhereHas('unit', fn (Builder $query) => $query
+                    ->where('property_id', $propertyId));
+        });
+    }
+
+    /**
+     * @param  Builder<UtilityBill>  $query
+     */
+    public function scopeIssuedBetween(Builder $query, CarbonInterface $start, CarbonInterface $end): void
+    {
+        $query->where(function (Builder $query) use ($start, $end): void {
+            $query->whereBetween('issue_date', [$start->toDateString(), $end->toDateString()])
+                ->orWhere(function (Builder $query) use ($start, $end): void {
+                    $query->whereNull('issue_date')
+                        ->whereBetween('due_date', [$start->toDateString(), $end->toDateString()]);
+                });
+        });
+    }
+
+    /**
+     * @param  Builder<UtilityBill>  $query
+     */
     public function scopeForType(Builder $query, UtilityType $type): void
     {
         $query->where('utility_type', $type);

@@ -1825,3 +1825,79 @@ requirements from this point on.
 -   As in earlier phases, a phase is complete only when the Pest suite,
     Pint, PHPStan and the production frontend build all pass.
 
+# 35. Implementation decisions (Phase 7)
+
+## 35.1 Shared periods and calculation service
+
+-   `App\Services\Reports\ReportPeriod` resolves the current month,
+    previous month, current quarter, current year and custom inclusive
+    date ranges. Invalid or reversed custom ranges fall back to the
+    current month.
+-   `App\Services\Reports\ReportService` centralizes every dashboard and
+    report figure. Controller and Livewire components never calculate
+    financial totals themselves.
+-   Cash figures use validated payment dates. Obligation figures use
+    charge billing months. Utility invoice figures use the bill issue date,
+    falling back to the due date when the issue date is missing.
+-   Unknown-amount expenses are always excluded from monetary totals and
+    reported through an explicit count. Historical documents, archived
+    properties and archived categories remain available to reports.
+
+## 35.2 Dashboard
+
+-   Dashboard filters are a period preset and a property. The selected
+    period is displayed with the exact resolved date range.
+-   KPI cards show active properties, occupied units, vacant units, active
+    contracts, expected rent, collected rent, outstanding rent, paid
+    electricity, paid water, paid known expenses, net cash flow,
+    collection rate and the unknown-expense count.
+-   Cash and obligation cards are grouped and labelled separately.
+    Net cash flow is collected rent minus validated utility payments minus
+    known expenses whose payment date falls in the period.
+-   Charts cover the last six months and use the same property filter:
+    expected versus collected rent, and monthly net cash flow.
+-   Activity lists show recent rent and utility payments, recent expenses,
+    recent documents, overdue rent, unpaid utility bills and upcoming due
+    dates, with links to the relevant modules.
+
+## 35.3 Reports
+
+-   The reports screen exposes five sections through one route:
+    `reports.index` with `rent`, `utility`, `expenses`, `performance` and
+    `annual` sections. Filters are the period preset, optional custom
+    dates, property, expense category and utility type, depending on the
+    section.
+-   The rent report shows expected rent, collected rent, outstanding
+    balance at period end, overdue rent, collection rate and per-property
+    and per-tenant breakdowns.
+-   The utility report separates invoice-basis amounts, cash payments,
+    outstanding balances and consumption for electricity and water, with
+    invoice and unknown-amount counts and per-type tables.
+-   The expense report shows known, paid and unpaid totals, paid/unpaid
+    record counts, unknown-amount count, and breakdowns by category,
+    property and month. Unknown amounts never contribute to a total.
+-   The property performance report reconciles rent charged, rent
+    collected, utility payments, paid expenses, net cash flow, outstanding
+    rent, outstanding utility balances and unknown-expense counts per
+    property, with totals.
+-   The annual report uses the year of the selected period start and shows
+    twelve monthly rows for expected rent, collected rent, electricity
+    payments, water payments, paid expenses and net cash flow, plus
+    year-end outstanding balances and an annual total row.
+-   Consumption is derived from consecutive meter readings, attributing a
+    consumption to the later reading month and never inventing consumption
+    for a meter's first reading.
+
+## 35.4 Charts and verification
+
+-   Charts are dependency-free Blade components rendered from the
+    filtered service data: single-series bars and grouped bars with money,
+    quantity, percentage and number formatting.
+-   Tests cover period presets and invalid ranges, rent totals and
+    breakdowns, utility invoices/payments/balances/consumption, expense
+    unknown-amount exclusion, dashboard KPIs and net cash flow, property
+    performance, the twelve-month annual report, every report section,
+    property/category filters, dashboard rendering and access control.
+-   As in earlier phases, a phase is complete only when the Pest suite,
+    Pint, PHPStan and the production frontend build all pass.
+
