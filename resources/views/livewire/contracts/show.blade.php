@@ -10,7 +10,7 @@
                 <flux:badge size="sm" :color="$contract->status->color()">{{ $contract->status->label() }}</flux:badge>
 
                 @if ($contract->overlap_confirmed)
-                    <flux:badge size="sm" color="amber" icon="exclamation-triangle">{{ __('contracts.overlap_badge') }}</flux:badge>
+                    <flux:badge size="sm" color="amber" class="!text-amber-800" icon="exclamation-triangle">{{ __('contracts.overlap_badge') }}</flux:badge>
                 @endif
             </div>
 

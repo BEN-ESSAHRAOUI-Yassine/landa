@@ -18,7 +18,9 @@
                 </a>
 
                 <div class="flex flex-col gap-6">
-                    {{ $slot }}
+                    <main id="main-content" tabindex="-1">
+                        {{ $slot }}
+                    </main>
                 </div>
             </div>
         </div>

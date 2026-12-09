@@ -65,7 +65,7 @@
             <flux:card class="p-5">
                 <flux:text class="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{{ __('reports.rent.expected') }}</flux:text>
                 <flux:heading size="lg" class="mt-1"><x-money :centimes="$data['expected']" /></flux:heading>
-                <flux:badge size="sm" color="amber" class="mt-2">{{ __('reports.basis_obligation') }}</flux:badge>
+                <flux:badge size="sm" color="amber" class="mt-2 !text-amber-800">{{ __('reports.basis_obligation') }}</flux:badge>
             </flux:card>
 
             <flux:card class="p-5">
@@ -172,7 +172,7 @@
             <flux:card class="p-5">
                 <flux:text class="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{{ __('reports.utility.invoices') }} · {{ __('reports.utility.electricity') }}</flux:text>
                 <flux:heading size="lg" class="mt-1"><x-money :centimes="$data['invoices']['electricity'] ?? 0" /></flux:heading>
-                <flux:badge size="sm" color="amber" class="mt-2">{{ __('reports.basis_invoice') }}</flux:badge>
+                <flux:badge size="sm" color="amber" class="mt-2 !text-amber-800">{{ __('reports.basis_invoice') }}</flux:badge>
             </flux:card>
 
             <flux:card class="p-5">
@@ -194,7 +194,7 @@
             <flux:card class="p-5">
                 <flux:text class="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{{ __('reports.utility.invoices') }} · {{ __('reports.utility.water') }}</flux:text>
                 <flux:heading size="lg" class="mt-1"><x-money :centimes="$data['invoices']['water'] ?? 0" /></flux:heading>
-                <flux:badge size="sm" color="amber" class="mt-2">{{ __('reports.basis_invoice') }}</flux:badge>
+                <flux:badge size="sm" color="amber" class="mt-2 !text-amber-800">{{ __('reports.basis_invoice') }}</flux:badge>
             </flux:card>
 
             <flux:card class="p-5">
@@ -458,7 +458,7 @@
                                 <flux:table.cell align="end"><x-money :centimes="$row['rent_collected']" /></flux:table.cell>
                                 <flux:table.cell align="end"><x-money :centimes="$row['utility_payments']" /></flux:table.cell>
                                 <flux:table.cell align="end"><x-money :centimes="$row['expenses_paid']" /></flux:table.cell>
-                                <flux:table.cell align="end" class="{{ $row['net_cash_flow'] < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}">
+                                <flux:table.cell align="end" class="{{ $row['net_cash_flow'] < 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300' }}">
                                     <x-money :centimes="$row['net_cash_flow']" />
                                 </flux:table.cell>
                                 <flux:table.cell align="end"><x-money :centimes="$row['outstanding_rent']" /></flux:table.cell>
@@ -553,7 +553,7 @@
                                 <flux:table.cell align="end"><x-money :centimes="$row['electricity_payments']" /></flux:table.cell>
                                 <flux:table.cell align="end"><x-money :centimes="$row['water_payments']" /></flux:table.cell>
                                 <flux:table.cell align="end"><x-money :centimes="$row['expenses_paid']" /></flux:table.cell>
-                                <flux:table.cell align="end" class="{{ $row['net_cash_flow'] < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}">
+                                <flux:table.cell align="end" class="{{ $row['net_cash_flow'] < 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300' }}">
                                     <x-money :centimes="$row['net_cash_flow']" />
                                 </flux:table.cell>
                             </flux:table.row>

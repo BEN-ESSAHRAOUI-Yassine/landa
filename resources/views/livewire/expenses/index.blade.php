@@ -175,7 +175,7 @@
                                         </span>
                                     @endif
                                 @else
-                                    <flux:badge size="sm" color="amber">{{ __('expenses.unpaid') }}</flux:badge>
+                                    <flux:badge size="sm" color="amber" class="!text-amber-800">{{ __('expenses.unpaid') }}</flux:badge>
                                 @endif
                             </flux:table.cell>
 

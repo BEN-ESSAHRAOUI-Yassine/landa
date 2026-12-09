@@ -11,7 +11,7 @@
                 @if ($expense->is_paid)
                     <flux:badge size="sm" color="green">{{ __('expenses.paid') }}</flux:badge>
                 @else
-                    <flux:badge size="sm" color="amber">{{ __('expenses.unpaid') }}</flux:badge>
+                    <flux:badge size="sm" color="amber" class="!text-amber-800">{{ __('expenses.unpaid') }}</flux:badge>
                 @endif
 
                 @if ($expense->isArchived())
@@ -92,7 +92,7 @@
                     @if ($expense->is_paid)
                         <flux:badge size="sm" color="green">{{ __('expenses.paid') }}</flux:badge>
                     @else
-                        <flux:badge size="sm" color="amber">{{ __('expenses.unpaid') }}</flux:badge>
+                        <flux:badge size="sm" color="amber" class="!text-amber-800">{{ __('expenses.unpaid') }}</flux:badge>
                     @endif
                 </dd>
             </div>

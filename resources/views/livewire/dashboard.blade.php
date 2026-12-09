@@ -92,7 +92,7 @@
 
             <flux:card class="p-5">
                 <flux:text class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{{ __('reports.performance.net_cash_flow') }}</flux:text>
-                <flux:heading size="lg" class="mt-1 {{ $kpis['net_cash_flow'] < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}">
+                <flux:heading size="lg" class="mt-1 {{ $kpis['net_cash_flow'] < 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300' }}">
                     <x-money :centimes="$kpis['net_cash_flow']" />
                 </flux:heading>
             </flux:card>
@@ -102,7 +102,7 @@
     <section>
         <div class="flex flex-wrap items-center gap-2">
             <flux:heading size="lg">{{ __('reports.basis_obligation') }}</flux:heading>
-            <flux:badge size="sm" color="amber">{{ __('reports.basis_obligation') }}</flux:badge>
+            <flux:badge size="sm" color="amber" class="!text-amber-800">{{ __('reports.basis_obligation') }}</flux:badge>
         </div>
         <flux:text class="mt-1">{{ __('reports.obligation_hint') }}</flux:text>
 
@@ -203,7 +203,7 @@
                                     <p class="truncate text-sm font-medium text-zinc-900 dark:text-white">{{ $charge->contract->tenant->full_name }}</p>
                                     <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">{{ $charge->contract->unit->property->name }} · {{ __('dashboard.due_on', ['date' => $charge->due_date->translatedFormat('d M Y')]) }}</p>
                                 </div>
-                                <x-money :centimes="$charge->balanceCentimes()" class="shrink-0 text-sm font-medium text-rose-600 dark:text-rose-400" />
+                                <x-money :centimes="$charge->balanceCentimes()" class="shrink-0 text-sm font-medium text-rose-700 dark:text-rose-300" />
                             </div>
                         </li>
                     @endforeach
@@ -261,7 +261,7 @@
                                     <p class="truncate text-sm font-medium text-zinc-900 dark:text-white">{{ $bill->utility_type->label() }} · {{ $bill->property?->name ?? $bill->unit?->property?->name ?? '—' }}</p>
                                     <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">{{ $bill->due_date?->translatedFormat('d M Y') ?? '—' }}</p>
                                 </div>
-                                <x-money :centimes="$bill->balanceCentimes()" class="shrink-0 text-sm font-medium text-rose-600 dark:text-rose-400" />
+                                <x-money :centimes="$bill->balanceCentimes()" class="shrink-0 text-sm font-medium text-rose-700 dark:text-rose-300" />
                             </div>
                         </li>
                     @endforeach
