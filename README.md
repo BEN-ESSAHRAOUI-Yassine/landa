@@ -151,6 +151,19 @@ Phase 3 introduces rent accounting:
   overdue or fully paid. Payments are voided with a mandatory reason instead of
   being deleted, and the charge page shows the resulting audit trail.
 
+Phase 4 introduces utilities:
+
+- **Meters and readings** — manage electricity and water meters for a property
+  or a unit, then record chronological readings. Consumption is derived from the
+  previous reading, corrections are audited, and each meter shows its total and
+  last twelve months of consumption.
+- **Utility bills** — record invoices with optional consumption, fees and a
+  nullable amount while the invoice is not known yet. Bills can be filtered by
+  type, status, property and month.
+- **Utility payments** — record full or partial payments, refuse overpayments
+  and payments against unknown amounts, and void a payment with a mandatory
+  reason. Balances and statuses are derived, with an audit trail.
+
 ## Demo data
 
 In the local and development environments, seed a realistic example portfolio
@@ -162,8 +175,10 @@ php artisan db:seed
 
 The demo seeder creates three properties, six units, four tenants and five
 contracts in different statuses, then generates three months of rent charges
-with a mix of full, partial and unpaid payments. It is idempotent and never
-creates the owner account. It is not run in production or test environments.
+with a mix of full, partial and unpaid payments. It also creates electricity and
+water meters with readings, bills and utility payments. It is idempotent and
+never creates the owner account. It is not run in production or test
+environments.
 
 ## Tests and quality checks
 
@@ -225,16 +240,19 @@ Back up the SQLite database before switching if it already contains data.
 
 ## Project status
 
-Phases 1, 2 and 3 are implemented:
+Phases 1, 2, 3 and 4 are implemented:
 
 - foundation: single-owner authentication, French localization, navigation
   shell, dashboard and money utilities;
 - core entities: properties, units, tenants and rental contracts with
   archival, search, filters, detail pages and overlap protection;
 - rent accounting: monthly charge generation, partial and full payments,
-  derived statuses, voiding with a reason and an audit trail.
+  derived statuses, voiding with a reason and an audit trail;
+- utilities: electricity and water meters, chronological readings and
+  consumption, utility bills with optional amounts, payments, balances,
+  statuses and an audit trail.
 
-Utilities, expenses, documents, reports, exports and backups are added in later
+Expenses, documents, reports, exports and backups are added in later
 phases.
 
 The authoritative requirements live in

@@ -47,4 +47,27 @@ return [
         'void' => 'Annulé',
     ],
 
+    'utility_types' => [
+        'electricity' => 'Électricité',
+        'water' => 'Eau',
+    ],
+
+    'utility_meter_statuses' => [
+        'active' => 'Actif',
+        'inactive' => 'Inactif',
+    ],
+
+    'utility_bill_statuses' => [
+        'unpaid' => 'Impayée',
+        'partially_paid' => 'Partiellement payée',
+        'paid' => 'Payée',
+        'overdue' => 'En retard',
+        'unknown_amount' => 'Montant inconnu',
+    ],
+
+    'utility_payment_statuses' => [
+        'valid' => 'Valide',
+        'void' => 'Annulé',
+    ],
+
 ];

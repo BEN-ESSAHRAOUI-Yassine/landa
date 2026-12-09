@@ -1579,3 +1579,105 @@ requirements from this point on.
 -   As in earlier phases, a phase is complete only when the Pest suite,
     Pint, PHPStan and the production frontend build all pass.
 
+# 32. Implementation decisions (Phase 4)
+
+These decisions define utility tracking and are part of the project
+requirements from this point on.
+
+## 32.1 Meters
+
+-   `utility_meters` belongs to a property and/or a unit; both foreign
+    keys are nullable so a meter can represent a shared building meter or a
+    unit meter. The creation and edition screens require at least one
+    location, and a unit select always derives the property from the unit.
+-   `utility_type` is `electricity` or `water`. Meters are listed per
+    module: `/electricity` only shows electricity meters and `/water` only
+    water meters; the same components and views are reused with the type
+    resolved from the route.
+-   A meter stores an identifier, an optional description, installation
+    date, notes and an `active` or `inactive` status. Deactivating a meter
+    keeps its history and prevents no data loss; it does not delete
+    readings or bills.
+
+## 32.2 Meter readings
+
+-   Readings are stored in `meter_readings` as `decimal(14,3)`, with a
+    unique index on `(utility_meter_id, reading_date)`.
+-   Readings are append-only and chronological: a new reading must be
+    dated after the latest reading and cannot be lower than it. Invalid
+    values are rejected.
+-   Consumption is derived from the immediately previous reading of the
+    same meter. The first reading never invents consumption.
+-   Corrections update the existing reading, but only within its
+    neighbouring readings (not lower than the previous one, not higher
+    than the next one), and append a `meter_reading.corrected` audit entry
+    with the old and new values.
+-   The meter detail screen shows the total consumption, the last twelve
+    months of monthly consumption, the reading history, linked bills and
+    the audit trail.
+
+## 32.3 Utility bills
+
+-   `utility_bills` stores one row per invoice, attached to a property
+    and/or unit and optionally to a meter. The meter must match the bill
+    utility type and its unit when it has one.
+-   `amount_centimes` may be null when the invoice amount is not known
+    yet. Fees and consumption are optional. All amounts are integer
+    centimes.
+-   The derived status is `paid` when the balance is zero, `overdue` when
+    the due date has passed with a remaining balance, `partially_paid`
+    when a valid payment exists, `unpaid` otherwise, and
+    `unknown_amount` when the amount is null.
+-   The bill list supports search, type, status, property and month
+    filters, and displays expected and paid totals plus the count of
+    unknown amounts. The month filter matches either the bill period or
+    its due date.
+
+## 32.4 Utility payments
+
+-   `utility_payments` belongs to exactly one bill and uses the same
+    payment methods as rent. Payments are `valid` or `void`, never
+    deleted. Voiding requires a reason, stores `voided_at` and
+    `void_reason`, and excludes the payment from the balance.
+-   Full, partial and multiple payments per bill are supported.
+    Overpayment is refused. A bill whose amount is unknown cannot receive
+    a payment until its amount is known.
+-   `paid_amount` is the sum of valid payments and `remaining_balance` is
+    `max(0, amount - paid_amount)`.
+-   Recording and voiding payments append `utility_payment.recorded` and
+    `utility_payment.voided` audit entries.
+
+## 32.5 Screens and routes
+
+-   Meter routes: `electricity.index`, `electricity.meters.create`,
+    `electricity.meters.show` and `electricity.meters.edit`, with the
+    same names under `water.*`.
+-   Bill routes: `utility-bills.index`, `utility-bills.create`,
+    `utility-bills.show` and `utility-bills.edit`. The create route is
+    registered before the `{bill}` route.
+-   Navigation titles and the utilities translations are provided in
+    French and English; enum labels are grouped under `enums.php`.
+-   The meter and bill screens follow the existing Flux UI patterns, with
+    summary cards, filters, payment and reading forms, status badges and
+    audit trails.
+
+## 32.6 Development data
+
+-   `DemoDataSeeder` also creates three electricity meters, two water
+    meters, four monthly readings per meter, two bills per meter and a mix
+    of full, partial, unpaid and unknown-amount situations. It remains
+    idempotent and is still limited to the local and development
+    environments.
+
+## 32.7 Verification
+
+-   Tests cover meter creation and location rules, type-specific listing,
+    chronological and monotonic readings, consumption derivation and the
+    monthly series, reading corrections and their audit trail, bill
+    creation and unknown amounts, full and partial payments, overpayment
+    and invalid-amount rejection, derived statuses, voiding with a reason,
+    payment audit entries, list filters, access to every utility screen
+    and the extended demo seeder.
+-   As in earlier phases, a phase is complete only when the Pest suite,
+    Pint, PHPStan and the production frontend build all pass.
+

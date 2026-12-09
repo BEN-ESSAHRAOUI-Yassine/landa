@@ -6,6 +6,8 @@ use App\Models\RentCharge;
 use App\Models\Tenant;
 use App\Models\Unit;
 use App\Models\User;
+use App\Models\UtilityBill;
+use App\Models\UtilityMeter;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->create());
@@ -17,6 +19,9 @@ test('the owner can open every core module page', function () {
     $tenant = Tenant::factory()->create();
     $contract = RentalContract::factory()->for($unit)->for($tenant)->create();
     $charge = RentCharge::factory()->create(['rental_contract_id' => $contract->id]);
+    $meter = UtilityMeter::factory()->create(['property_id' => $property->id]);
+    $waterMeter = UtilityMeter::factory()->water()->create(['property_id' => $property->id]);
+    $bill = UtilityBill::factory()->create(['property_id' => $property->id]);
 
     $urls = [
         route('properties.index'),
@@ -36,6 +41,18 @@ test('the owner can open every core module page', function () {
         route('rent.index'),
         route('rent.generate'),
         route('rent.show', $charge),
+        route('electricity.index'),
+        route('electricity.meters.create'),
+        route('electricity.meters.show', $meter),
+        route('electricity.meters.edit', $meter),
+        route('water.index'),
+        route('water.meters.create'),
+        route('water.meters.show', $waterMeter),
+        route('water.meters.edit', $waterMeter),
+        route('utility-bills.index'),
+        route('utility-bills.create'),
+        route('utility-bills.show', $bill),
+        route('utility-bills.edit', $bill),
     ];
 
     foreach ($urls as $url) {

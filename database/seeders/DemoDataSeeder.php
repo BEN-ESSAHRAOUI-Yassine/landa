@@ -6,13 +6,20 @@ use App\Enums\ContractStatus;
 use App\Enums\PaymentFrequency;
 use App\Enums\PaymentMethod;
 use App\Enums\PropertyType;
+use App\Enums\UtilityMeterStatus;
+use App\Enums\UtilityType;
 use App\Models\Property;
 use App\Models\RentalContract;
 use App\Models\RentCharge;
 use App\Models\Tenant;
 use App\Models\Unit;
+use App\Models\UtilityBill;
+use App\Models\UtilityMeter;
+use App\Services\MeterReadingRecorder;
 use App\Services\RentChargeGenerator;
 use App\Services\RentPaymentRecorder;
+use App\Services\UtilityPaymentRecorder;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 
 /**
@@ -75,6 +82,7 @@ class DemoDataSeeder extends Seeder
         $shop->syncStatusFromContracts();
 
         $this->seedRent($apartmentOneContract, $apartmentTwoContract, $villaContract);
+        $this->seedUtilities($alAmal, $villa, $apartmentOne, $apartmentTwo, $villaUnit);
     }
 
     private function seedRent(
@@ -139,6 +147,145 @@ class DemoDataSeeder extends Seeder
                 'notes' => null,
             ]);
         }
+    }
+
+    private function seedUtilities(
+        Property $alAmal,
+        Property $villa,
+        Unit $apartmentOne,
+        Unit $apartmentTwo,
+        Unit $villaUnit,
+    ): void {
+        $specs = [
+            [
+                'meter' => $this->meter($apartmentOne->property, $apartmentOne, UtilityType::Electricity, 'ELEC-A1', 'Compteur électrique appartement 1'),
+                'base' => 12500.0,
+                'monthly' => 320.0,
+                'amount' => 52000,
+                'unknown_current' => false,
+            ],
+            [
+                'meter' => $this->meter($apartmentTwo->property, $apartmentTwo, UtilityType::Electricity, 'ELEC-A2', 'Compteur électrique appartement 2'),
+                'base' => 18400.0,
+                'monthly' => 280.0,
+                'amount' => 47000,
+                'unknown_current' => false,
+            ],
+            [
+                'meter' => $this->meter($villa, $villaUnit, UtilityType::Electricity, 'ELEC-VILLA', 'Compteur électrique de la villa'),
+                'base' => 42000.0,
+                'monthly' => 610.0,
+                'amount' => 89000,
+                'unknown_current' => true,
+            ],
+            [
+                'meter' => $this->meter($alAmal, null, UtilityType::Water, 'WATER-ALAMAL', 'Compteur d’eau de la résidence'),
+                'base' => 6200.0,
+                'monthly' => 48.0,
+                'amount' => 21000,
+                'unknown_current' => false,
+            ],
+            [
+                'meter' => $this->meter($villa, null, UtilityType::Water, 'WATER-VILLA', 'Compteur d’eau de la villa'),
+                'base' => 3100.0,
+                'monthly' => 36.0,
+                'amount' => 15000,
+                'unknown_current' => false,
+            ],
+        ];
+
+        foreach ($specs as $index => $spec) {
+            /** @var UtilityMeter $meter */
+            $meter = $spec['meter'];
+
+            foreach ([3, 2, 1, 0] as $step => $monthsAgo) {
+                $date = now()->subMonths($monthsAgo)->startOfMonth()->addDays(2);
+
+                $this->reading($meter, $date->toDateString(), $spec['base'] + $spec['monthly'] * $step);
+            }
+
+            $previous = $this->utilityBill($meter, now()->subMonth(), $spec['amount'], false);
+            $this->payBill($previous, (int) $previous->amount_centimes, PaymentMethod::BankTransfer);
+
+            $current = $this->utilityBill($meter, now(), $spec['amount'], $spec['unknown_current']);
+
+            if ($index === 0) {
+                $this->payBill($current, intdiv((int) $current->amount_centimes, 2), PaymentMethod::Cash);
+            } elseif ($index === 3) {
+                $this->payBill($current, (int) $current->amount_centimes, PaymentMethod::Cash);
+            }
+        }
+    }
+
+    private function meter(
+        Property $property,
+        ?Unit $unit,
+        UtilityType $type,
+        string $identifier,
+        string $description,
+    ): UtilityMeter {
+        return UtilityMeter::query()->firstOrCreate(
+            ['identifier' => $identifier],
+            [
+                'property_id' => $property->id,
+                'unit_id' => $unit?->id,
+                'utility_type' => $type,
+                'description' => $description,
+                'installed_on' => now()->subYears(2)->startOfMonth()->toDateString(),
+                'status' => UtilityMeterStatus::Active,
+                'notes' => null,
+            ],
+        );
+    }
+
+    private function reading(UtilityMeter $meter, string $date, float $value): void
+    {
+        if ($meter->readings()->whereDate('reading_date', $date)->exists()) {
+            return;
+        }
+
+        app(MeterReadingRecorder::class)->record($meter, [
+            'reading_date' => $date,
+            'reading_value' => $value,
+        ]);
+    }
+
+    private function utilityBill(UtilityMeter $meter, CarbonInterface $month, int $amount, bool $unknown): UtilityBill
+    {
+        $invoice = $meter->identifier.'-'.$month->format('Ym');
+
+        return UtilityBill::query()->firstOrCreate(
+            ['invoice_number' => $invoice],
+            [
+                'property_id' => $meter->property_id,
+                'unit_id' => $meter->unit_id,
+                'utility_meter_id' => $meter->id,
+                'utility_type' => $meter->utility_type,
+                'period_start' => $month->copy()->startOfMonth()->toDateString(),
+                'period_end' => $month->copy()->endOfMonth()->toDateString(),
+                'issue_date' => $month->copy()->endOfMonth()->toDateString(),
+                'due_date' => $month->copy()->startOfMonth()->addDays(14)->toDateString(),
+                'consumption' => $meter->utility_type === UtilityType::Electricity ? 320 : 18,
+                'amount_centimes' => $unknown ? null : $amount,
+                'fees_centimes' => 1200,
+                'notes' => null,
+            ],
+        );
+    }
+
+    private function payBill(UtilityBill $bill, int $amount, PaymentMethod $method): void
+    {
+        if ($bill->amount_centimes === null || $amount <= 0 || $bill->payments()->exists()) {
+            return;
+        }
+
+        app(UtilityPaymentRecorder::class)->record($bill, [
+            'payment_date' => today()->toDateString(),
+            'amount_centimes' => $amount,
+            'payment_method' => $method,
+            'reference' => null,
+            'notes' => null,
+        ]);
     }
 
     private function property(

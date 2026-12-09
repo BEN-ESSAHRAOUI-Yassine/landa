@@ -1,12 +1,16 @@
 <?php
 
 use App\Enums\UnitStatus;
+use App\Models\MeterReading;
 use App\Models\Property;
 use App\Models\RentalContract;
 use App\Models\RentCharge;
 use App\Models\RentPayment;
 use App\Models\Tenant;
 use App\Models\Unit;
+use App\Models\UtilityBill;
+use App\Models\UtilityMeter;
+use App\Models\UtilityPayment;
 use Database\Seeders\DemoDataSeeder;
 
 test('the demo data seeder creates a coherent portfolio', function () {
@@ -19,7 +23,13 @@ test('the demo data seeder creates a coherent portfolio', function () {
         ->and(Unit::query()->where('status', UnitStatus::Occupied)->count())->toBe(3)
         ->and(RentCharge::count())->toBe(9)
         ->and(RentPayment::count())->toBe(9)
-        ->and(RentCharge::query()->paid()->count())->toBe(7);
+        ->and(RentCharge::query()->paid()->count())->toBe(7)
+        ->and(UtilityMeter::count())->toBe(5)
+        ->and(MeterReading::count())->toBe(20)
+        ->and(UtilityBill::count())->toBe(10)
+        ->and(UtilityPayment::count())->toBe(7)
+        ->and(UtilityBill::query()->unknownAmount()->count())->toBe(1)
+        ->and(UtilityBill::query()->paid()->count())->toBe(6);
 });
 
 test('the demo data seeder can be run twice without duplicating data', function () {
@@ -31,5 +41,9 @@ test('the demo data seeder can be run twice without duplicating data', function 
         ->and(Tenant::count())->toBe(4)
         ->and(RentalContract::count())->toBe(5)
         ->and(RentCharge::count())->toBe(9)
-        ->and(RentPayment::count())->toBe(9);
+        ->and(RentPayment::count())->toBe(9)
+        ->and(UtilityMeter::count())->toBe(5)
+        ->and(MeterReading::count())->toBe(20)
+        ->and(UtilityBill::count())->toBe(10)
+        ->and(UtilityPayment::count())->toBe(7);
 });
