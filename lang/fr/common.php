@@ -36,5 +36,7 @@ return [
     'active' => 'Actif',
     'no_results' => 'Aucun résultat.',
     'required_fields' => 'Les champs marqués d’un astérisque sont obligatoires.',
+    'skip_to_content' => 'Aller au contenu principal',
+    'meta_description' => 'Landa, application privée de gestion locative et de portefeuille immobilier.',
 
 ];

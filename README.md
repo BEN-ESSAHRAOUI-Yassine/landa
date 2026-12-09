@@ -312,6 +312,33 @@ DB_PASSWORD=
 
 Back up the SQLite database before switching if it already contains data.
 
+## Security checklist
+
+- Serve the application over HTTPS when it is reachable beyond localhost, and
+  restrict access with a firewall or reverse proxy.
+- Keep `APP_DEBUG=false` and a strong `APP_KEY` in production.
+- Public registration, email verification and email password reset are
+  intentionally disabled. Create exactly one owner account.
+- Use a long owner password and enable two-factor authentication and passkeys
+  from the security settings.
+- Documents and backups live on the private disk and are served only through
+  authenticated routes; never expose `storage/` publicly.
+- Keep `PROPERTY_UPLOAD_MAX_KB` and `PROPERTY_BACKUP_MAX_UPLOAD_KB` at sensible
+  limits for your host.
+- Copy backup archives to an external drive or off-site storage.
+- Run `composer test` before deploying: it checks formatting, static analysis
+  and the full Pest suite.
+
+## Troubleshooting
+
+- If the interface returns an "Unable to locate file in Vite manifest" error,
+  run `npm run build` for production or `npm run dev` for local development.
+- Ensure `storage/` and `bootstrap/cache/` are writable by the web server.
+- If a backup restore is refused, confirm that the application uses a
+  file-based SQLite database and that the ZIP manifest is intact.
+- Clear compiled state after configuration changes with
+  `php artisan optimize:clear`.
+
 ## Deployment notes
 
 - Point the web server document root at `public/`.
@@ -324,7 +351,7 @@ Back up the SQLite database before switching if it already contains data.
 
 ## Project status
 
-Phases 1, 2, 3, 4, 5, 6, 7, 8 and 9 are implemented:
+Phases 1, 2, 3, 4, 5, 6, 7, 8, 9 and 10 are implemented:
 
 - foundation: single-owner authentication, French localization, navigation
   shell, dashboard and money utilities;
@@ -350,7 +377,9 @@ Phases 1, 2, 3, 4, 5, 6, 7, 8 and 9 are implemented:
   and private documents, validated and safety-backed restore, download and
   deletion, with off-site storage guidance.
 
-Phase 10 final quality assurance remains.
+All phases, including final quality assurance, are implemented. The full Pest
+suite, Pint, PHPStan and the production frontend build pass, and the main
+workflows were exercised in a real browser.
 
 The authoritative requirements live in
 `docs/OPENCODE_PROPERTY_MANAGER_SPEC.md`.

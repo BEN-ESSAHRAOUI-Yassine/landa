@@ -2022,3 +2022,60 @@ requirements from this point on.
 -   As in earlier phases, a phase is complete only when the Pest suite,
     Pint, PHPStan and the production frontend build all pass.
 
+# 38. Implementation decisions (Phase 10)
+
+## 38.1 Automated quality gate
+
+-   The full Pest suite, Laravel Pint, PHPStan and the production Vite build
+    all pass on the final revision.
+-   Static analysis reports zero errors at level 7, and the codebase keeps the
+    existing conventions.
+
+## 38.2 Browser end-to-end verification
+
+-   A temporary owner account and demo portfolio were used to exercise the
+    application in Chrome through the DevTools protocol against a compiled
+    asset build.
+-   Verified flows: login, dashboard KPIs and charts, properties and units,
+    tenants, contracts and contract documents, rent charge and partial payment
+    recording, electricity and water meters, utility bills, expenses and
+    categories, documents, reports, exports and backups.
+-   Exports were fetched in the browser and returned valid CSV, XLSX and PDF
+    payloads. A backup was created and downloaded as a ZIP from the backups
+    screen.
+
+## 38.3 Lighthouse, responsive and console review
+
+-   The dashboard scores 100 for Accessibility, Best Practices, SEO and
+    Agentic Browsing with compiled assets. The only ever-flagged item during
+    QA was the local plain-HTTP origin, which is expected in development and
+    covered by the documentation's HTTPS deployment guidance.
+-   Accessibility fixes made during this phase: higher-contrast sidebar group
+    headings, darker net cash-flow colours, higher-contrast amber badges, a
+    `<main>` landmark with a keyboard skip link, and a meta description.
+-   A 390 px-wide viewport shows no horizontal overflow and keeps the sidebar
+    and cards usable.
+-   No console errors were observed across the 22 checked pages. A cold
+    dashboard load measured LCP 686 ms, TTFB 551 ms and CLS 0 on the local
+    development server.
+
+## 38.4 Security and documentation review
+
+-   Confirmed that public registration, email verification and email password
+    reset routes do not exist; every private route is behind authentication;
+    file downloads, exports and backups are authorized and path-safe.
+-   Confirmed that raw SQL uses bound parameters, mass assignment is restricted
+    with `Fillable`, documents and backups stay on the private disk, and no
+    secrets are committed.
+-   The README documents installation, environment variables, owner creation,
+    running the application, tests, exports, backup/restore, HTTPS hardening,
+    troubleshooting and the SQLite-to-MySQL path.
+
+## 38.5 Known limitations
+
+-   Restore requires a file-based SQLite database. The in-memory database used
+    by the test suite is intentionally not restorable.
+-   HTTPS, `APP_DEBUG=false`, `php artisan optimize` and off-site backup copies
+    remain deployment responsibilities, as documented in the README.
+-   The single-owner model does not implement multi-user roles by design.
+

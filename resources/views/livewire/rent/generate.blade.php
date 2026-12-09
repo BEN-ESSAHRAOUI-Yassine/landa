@@ -126,7 +126,7 @@
                                     @if ($row['reason'] === null)
                                         <flux:badge size="sm" color="green">{{ __('rent.will_create') }}</flux:badge>
                                     @else
-                                        <flux:badge size="sm" color="amber">{{ __('rent.reasons.'.$row['reason']) }}</flux:badge>
+                                        <flux:badge size="sm" color="amber" class="!text-amber-800">{{ __('rent.reasons.'.$row['reason']) }}</flux:badge>
 
                                         @if ($row['existing'] !== null)
                                             <a href="{{ route('rent.show', $row['existing']) }}" wire:navigate class="ml-2 text-xs text-zinc-600 underline dark:text-zinc-300">

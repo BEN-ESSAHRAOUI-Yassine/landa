@@ -36,5 +36,7 @@ return [
     'active' => 'Active',
     'no_results' => 'No results.',
     'required_fields' => 'Fields marked with an asterisk are required.',
+    'skip_to_content' => 'Skip to main content',
+    'meta_description' => 'Landa, a private rental and property portfolio management application.',
 
 ];
