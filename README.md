@@ -140,6 +140,17 @@ Records are archived instead of deleted so history is preserved. A property,
 unit or tenant cannot be archived while an active contract exists. Two active
 contracts covering the same unit require an explicit overlap confirmation.
 
+Phase 3 introduces rent accounting:
+
+- **Rent charges** — generate the monthly charge of every active contract for
+  a chosen billing month, with a preview, duplicate prevention and an explicit
+  report of skipped contracts. The rent amount is snapshotted on the charge.
+- **Rent payments** — record cash, bank transfer, cheque or other payments,
+  including multiple partial payments per charge. Overpayments are refused.
+- **Statuses and history** — charges are derived as unpaid, partially paid,
+  overdue or fully paid. Payments are voided with a mandatory reason instead of
+  being deleted, and the charge page shows the resulting audit trail.
+
 ## Demo data
 
 In the local and development environments, seed a realistic example portfolio
@@ -150,8 +161,9 @@ php artisan db:seed
 ```
 
 The demo seeder creates three properties, six units, four tenants and five
-contracts in different statuses. It is idempotent and never creates the owner
-account. It is not run in production or test environments.
+contracts in different statuses, then generates three months of rent charges
+with a mix of full, partial and unpaid payments. It is idempotent and never
+creates the owner account. It is not run in production or test environments.
 
 ## Tests and quality checks
 
@@ -213,15 +225,17 @@ Back up the SQLite database before switching if it already contains data.
 
 ## Project status
 
-Phases 1 and 2 are implemented:
+Phases 1, 2 and 3 are implemented:
 
 - foundation: single-owner authentication, French localization, navigation
   shell, dashboard and money utilities;
 - core entities: properties, units, tenants and rental contracts with
-  archival, search, filters, detail pages and overlap protection.
+  archival, search, filters, detail pages and overlap protection;
+- rent accounting: monthly charge generation, partial and full payments,
+  derived statuses, voiding with a reason and an audit trail.
 
-Rent charges, payments, utilities, expenses, documents, reports, exports and
-backups are added in later phases.
+Utilities, expenses, documents, reports, exports and backups are added in later
+phases.
 
 The authoritative requirements live in
 `docs/OPENCODE_PROPERTY_MANAGER_SPEC.md`.

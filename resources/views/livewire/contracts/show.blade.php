@@ -35,6 +35,10 @@
                     {{ __('common.edit') }}
                 </flux:button>
             @endif
+
+            <flux:button :href="route('rent.index', ['contract' => $contract->id])" wire:navigate icon="banknotes">
+                {{ __('rent.title') }}
+            </flux:button>
         </div>
     </div>
 

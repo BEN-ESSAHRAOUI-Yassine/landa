@@ -3,6 +3,7 @@
 use App\Livewire\Contracts;
 use App\Livewire\Dashboard;
 use App\Livewire\Properties;
+use App\Livewire\Rent;
 use App\Livewire\Tenants;
 use App\Livewire\Units;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,10 @@ Route::middleware(['auth'])->group(function () {
     Route::livewire('contracts/create', Contracts\Form::class)->name('contracts.create');
     Route::livewire('contracts/{contract}', Contracts\Show::class)->name('contracts.show');
     Route::livewire('contracts/{contract}/edit', Contracts\Form::class)->name('contracts.edit');
+
+    Route::livewire('rent', Rent\Index::class)->name('rent.index');
+    Route::livewire('rent/generate', Rent\Generate::class)->name('rent.generate');
+    Route::livewire('rent/{charge}', Rent\Show::class)->name('rent.show');
 });
 
 require __DIR__.'/settings.php';

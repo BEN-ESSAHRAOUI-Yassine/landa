@@ -1497,3 +1497,85 @@ requirements from this point on.
 -   As in Phase 1, a phase is complete only when the Pest suite, Pint,
     PHPStan and the production frontend build all pass.
 
+------------------------------------------------------------------------
+
+# 31. Implementation decisions (Phase 3)
+
+These decisions define rent accounting and are part of the project
+requirements from this point on.
+
+## 31.1 Rent charges
+
+-   `rent_charges` stores one row per contract and billing month, with a
+    unique index on `(rental_contract_id, billing_month)`. `billing_month`
+    is always the first day of the month.
+-   The due date is the billing month start plus `due_day - 1`; the due
+    day is clamped to 1--28.
+-   A charge snapshots `expected_amount_centimes` from the contract at
+    generation time. Later rent revisions never recalculate existing
+    charges.
+-   Only contracts in the `active` status that cover the billing month
+    are generated. Draft, completed and terminated contracts are skipped
+    with an explicit reason. There is no proration for partial months.
+-   Generation is idempotent. `RentChargeGenerator::preview()` reports
+    what would be created and why a contract is skipped
+    (`already_generated`, `not_active`, `not_covering`); `generate()`
+    creates the missing charges inside a transaction and records an audit
+    entry for every created charge.
+
+## 31.2 Rent payments
+
+-   `rent_payments` belongs to exactly one charge. Payment methods are
+    `cash`, `bank_transfer`, `cheque` and `other`.
+-   Payments are `valid` or `void`. Voiding keeps the row, stores
+    `voided_at` and `void_reason`, and excludes it from every balance.
+    Payments are never deleted.
+-   Full, partial and multiple payments per charge are supported.
+    Overpayment is refused; advances and unapplied credit are out of
+    scope until an explicit allocation model exists.
+-   `paid_amount` is the sum of valid payments. `remaining_balance` is
+    `max(0, expected_amount - paid_amount)`.
+-   The derived status is: `paid` when the balance is zero, otherwise
+    `overdue` when the due date has passed, otherwise `partially_paid`
+    when a valid payment exists, otherwise `unpaid`.
+
+## 31.3 Audit trail
+
+-   `audit_logs` stores the actor, action, morph target and JSON metadata.
+    Actions recorded in Phase 3 are `rent_charge.generated`,
+    `rent_payment.recorded` and `rent_payment.voided`. The acting owner
+    is nullable so history survives an account removal.
+-   The charge detail page displays the audit trail for the charge and its
+    payments.
+
+## 31.4 Screens and routes
+
+-   Routes: `rent.index`, `rent.generate` and `rent.show`
+    (`rent/{charge}`). `rent/generate` is registered before the detail
+    route.
+-   The rent list is searchable by tenant, phone, unit or property and
+    filterable by status, month and contract. Amounts default to the
+    contract filter when opened from a contract page.
+-   The generation screen previews candidates before saving and reports
+    created and skipped rows with reasons.
+-   The charge detail screen shows the amounts, payment form, payment
+    history and audit trail, and lets the owner void a payment with a
+    mandatory reason.
+
+## 31.5 Development data
+
+-   `DemoDataSeeder` also generates the last three months of charges for
+    the active contracts and records a mix of full, partial and unpaid
+    situations. It remains idempotent and is still limited to the local
+    and development environments.
+
+## 31.6 Verification
+
+-   Tests cover generation and preview, duplicate prevention, rent
+    snapshotting, contract eligibility, property and contract filters,
+    full and partial payments, overpayment and invalid-amount rejection,
+    derived statuses, voiding and its exclusion from balances, the audit
+    trail, access to every rent screen and the extended demo seeder.
+-   As in earlier phases, a phase is complete only when the Pest suite,
+    Pint, PHPStan and the production frontend build all pass.
+
