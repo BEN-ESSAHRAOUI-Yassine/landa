@@ -4,11 +4,15 @@ namespace Database\Seeders;
 
 use App\Enums\ContractStatus;
 use App\Enums\PaymentFrequency;
+use App\Enums\PaymentMethod;
 use App\Enums\PropertyType;
 use App\Models\Property;
 use App\Models\RentalContract;
+use App\Models\RentCharge;
 use App\Models\Tenant;
 use App\Models\Unit;
+use App\Services\RentChargeGenerator;
+use App\Services\RentPaymentRecorder;
 use Illuminate\Database\Seeder;
 
 /**
@@ -61,14 +65,80 @@ class DemoDataSeeder extends Seeder
         $karim = $this->tenant('Karim Haddad', '+212663456789', null, 'Ancien locataire');
         $nadia = $this->tenant('Nadia Cherkaoui', '+212664567890', 'nadia.cherkaoui@example.com');
 
-        $this->contract($apartmentOne, $yassine, '2024-09-01', null, 450000, 900000, ContractStatus::Active);
-        $this->contract($apartmentTwo, $salma, '2025-01-15', null, 520000, 1040000, ContractStatus::Active);
+        $apartmentOneContract = $this->contract($apartmentOne, $yassine, '2024-09-01', null, 450000, 900000, ContractStatus::Active);
+        $apartmentTwoContract = $this->contract($apartmentTwo, $salma, '2025-01-15', null, 520000, 1040000, ContractStatus::Active, 20);
         $this->contract($apartmentThree, $karim, '2023-06-01', '2024-05-31', 380000, null, ContractStatus::Completed);
-        $this->contract($villaUnit, $nadia, '2025-03-01', null, 1200000, 2400000, ContractStatus::Active);
+        $villaContract = $this->contract($villaUnit, $nadia, '2025-03-01', null, 1200000, 2400000, ContractStatus::Active);
         $this->contract($shop, $yassine, now()->addMonth()->startOfMonth()->toDateString(), null, 800000, null, ContractStatus::Draft);
 
         $apartmentFour->syncStatusFromContracts();
         $shop->syncStatusFromContracts();
+
+        $this->seedRent($apartmentOneContract, $apartmentTwoContract, $villaContract);
+    }
+
+    private function seedRent(
+        RentalContract $apartmentOneContract,
+        RentalContract $apartmentTwoContract,
+        RentalContract $villaContract,
+    ): void {
+        $generator = app(RentChargeGenerator::class);
+
+        foreach ([2, 1, 0] as $monthsAgo) {
+            $generator->generate(now()->subMonths($monthsAgo)->startOfMonth());
+        }
+
+        foreach ([2, 1, 0] as $monthsAgo) {
+            $this->payRent($apartmentOneContract, $monthsAgo, 'full', PaymentMethod::Cash);
+        }
+
+        foreach ([2, 1] as $monthsAgo) {
+            $this->payRent($apartmentTwoContract, $monthsAgo, 'full', PaymentMethod::BankTransfer);
+        }
+
+        $this->payRent($apartmentTwoContract, 0, [260000, 150000], PaymentMethod::BankTransfer);
+
+        foreach ([2, 1] as $monthsAgo) {
+            $this->payRent($villaContract, $monthsAgo, 'full', PaymentMethod::Cheque);
+        }
+    }
+
+    /**
+     * @param  'full'|array<int, int>  $amounts
+     */
+    private function payRent(
+        RentalContract $contract,
+        int $monthsAgo,
+        string|array $amounts,
+        PaymentMethod $method,
+    ): void {
+        $month = now()->subMonths($monthsAgo)->startOfMonth();
+
+        $charge = RentCharge::query()
+            ->where('rental_contract_id', $contract->id)
+            ->whereDate('billing_month', $month->toDateString())
+            ->first();
+
+        if ($charge === null || $charge->payments()->exists()) {
+            return;
+        }
+
+        if ($amounts === 'full') {
+            $amounts = [$charge->expected_amount_centimes];
+        }
+
+        $recorder = app(RentPaymentRecorder::class);
+        $paymentDate = $charge->due_date->isFuture() ? today() : $charge->due_date;
+
+        foreach ($amounts as $amount) {
+            $recorder->record($charge, [
+                'payment_date' => $paymentDate->toDateString(),
+                'amount_centimes' => $amount,
+                'payment_method' => $method,
+                'reference' => null,
+                'notes' => null,
+            ]);
+        }
     }
 
     private function property(
@@ -131,6 +201,7 @@ class DemoDataSeeder extends Seeder
         int $monthlyRentCentimes,
         ?int $depositCentimes,
         ContractStatus $status,
+        int $dueDay = 5,
     ): RentalContract {
         $existing = RentalContract::query()
             ->where('unit_id', $unit->id)
@@ -149,7 +220,7 @@ class DemoDataSeeder extends Seeder
             'end_date' => $endDate,
             'monthly_rent_centimes' => $monthlyRentCentimes,
             'deposit_centimes' => $depositCentimes,
-            'due_day' => 5,
+            'due_day' => $dueDay,
             'payment_frequency' => PaymentFrequency::Monthly,
             'status' => $status,
             'overlap_confirmed' => false,

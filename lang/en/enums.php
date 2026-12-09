@@ -28,4 +28,23 @@ return [
         'monthly' => 'Monthly',
     ],
 
+    'rent_charge_statuses' => [
+        'paid' => 'Paid',
+        'partially_paid' => 'Partially paid',
+        'unpaid' => 'Unpaid',
+        'overdue' => 'Overdue',
+    ],
+
+    'payment_methods' => [
+        'cash' => 'Cash',
+        'bank_transfer' => 'Bank transfer',
+        'cheque' => 'Cheque',
+        'other' => 'Other',
+    ],
+
+    'rent_payment_statuses' => [
+        'valid' => 'Valid',
+        'void' => 'Void',
+    ],
+
 ];

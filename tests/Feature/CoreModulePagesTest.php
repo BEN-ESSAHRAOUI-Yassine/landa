@@ -2,6 +2,7 @@
 
 use App\Models\Property;
 use App\Models\RentalContract;
+use App\Models\RentCharge;
 use App\Models\Tenant;
 use App\Models\Unit;
 use App\Models\User;
@@ -15,6 +16,7 @@ test('the owner can open every core module page', function () {
     $unit = Unit::factory()->for($property)->create();
     $tenant = Tenant::factory()->create();
     $contract = RentalContract::factory()->for($unit)->for($tenant)->create();
+    $charge = RentCharge::factory()->create(['rental_contract_id' => $contract->id]);
 
     $urls = [
         route('properties.index'),
@@ -31,6 +33,9 @@ test('the owner can open every core module page', function () {
         route('contracts.create'),
         route('contracts.show', $contract),
         route('contracts.edit', $contract),
+        route('rent.index'),
+        route('rent.generate'),
+        route('rent.show', $charge),
     ];
 
     foreach ($urls as $url) {
