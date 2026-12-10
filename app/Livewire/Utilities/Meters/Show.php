@@ -201,7 +201,7 @@ class Show extends Component
 
     private function loadRelations(): void
     {
-        $this->meter->load(['property', 'unit.property']);
+        $this->meter->load(['property', 'units.property']);
     }
 
     private function addServiceErrors(ValidationException $exception): void

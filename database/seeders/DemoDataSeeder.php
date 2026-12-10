@@ -119,15 +119,18 @@ class DemoDataSeeder extends Seeder
             [$alAmal, null, UtilityType::Water, 'EAU-ALAMAL'],
             [$villa, $villaUnit, UtilityType::Water, 'EAU-VILLA'],
         ] as [$property, $unit, $type, $identifier]) {
-            UtilityMeter::query()->firstOrCreate(
+            $meter = UtilityMeter::query()->firstOrCreate(
                 ['identifier' => $identifier],
                 [
                     'property_id' => $property->id,
-                    'unit_id' => $unit?->id,
                     'utility_type' => $type,
                     'status' => UtilityMeterStatus::Active,
                 ],
             );
+
+            if ($unit !== null) {
+                $meter->units()->syncWithoutDetaching([$unit->id]);
+            }
         }
     }
 

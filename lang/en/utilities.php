@@ -28,6 +28,10 @@ return [
     'no_meters_description' => 'Add a meter to track readings and consumption.',
     'recent_bills' => 'Recent bills',
     'unit_property_mismatch' => 'The selected unit belongs to another property.',
+    'units' => 'Units covered',
+    'units_hint' => 'Select one or more units. Leave empty for a meter covering the whole property.',
+    'units_same_property' => 'All units of a meter must belong to the same property.',
+    'no_units_available' => 'No unit available for this property.',
 
     'identifier' => 'Meter identifier',
     'identifier_hint' => 'The number printed on the meter or bill.',

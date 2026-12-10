@@ -505,11 +505,12 @@ void/reversal.
 
 # 11. Electricity meters and readings
 
-Allow one or more electricity meters per unit/property.
+Allow one or more electricity meters per unit/property. A single meter
+may also be shared by several units of the same property.
 
 ## Meter fields
 
--   Unit/property.
+-   Unit(s)/property: one or more units, or the whole property.
 -   Utility type = electricity.
 -   Meter identifier.
 -   Description/location.
@@ -554,7 +555,8 @@ authoritative for billed costs.
 Implement the same robust structure as electricity, with utility type =
 water and unit = cubic meters (`m³`).
 
-Support: - Multiple meters per unit/property. - Meter identifiers. -
+Support: - Multiple meters per unit/property. - A meter shared by
+several units of the same property. - Meter identifiers. -
 Historical readings. - Automatic previous reading. - Consumption
 calculation. - Chronology validation. - Correction audit trail. -
 Reading photos. - Monthly consumption charts.

@@ -9,6 +9,7 @@ use App\Models\Unit;
 use App\Models\UtilityMeter;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
@@ -28,7 +29,8 @@ class Form extends Component
 
     public string $propertyId = '';
 
-    public string $unitId = '';
+    /** @var array<int, string> */
+    public array $unitIds = [];
 
     public string $notes = '';
 
@@ -42,7 +44,9 @@ class Form extends Component
             $this->installed_on = $meter->installed_on?->toDateString() ?? '';
             $this->status = $meter->status->value;
             $this->propertyId = (string) ($meter->property_id ?? '');
-            $this->unitId = (string) ($meter->unit_id ?? '');
+            $this->unitIds = $meter->units()->orderBy('name')->pluck('units.id')
+                ->map(fn (int $id): string => (string) $id)
+                ->all();
             $this->notes = $meter->notes ?? '';
 
             return;
@@ -58,7 +62,7 @@ class Form extends Component
             $unit = Unit::query()->find((int) $unitId);
 
             if ($unit !== null) {
-                $this->unitId = (string) $unit->id;
+                $this->unitIds = [(string) $unit->id];
                 $this->propertyId = (string) $unit->property_id;
             }
         }
@@ -75,49 +79,58 @@ class Form extends Component
             'installed_on' => ['nullable', 'date'],
             'status' => ['required', Rule::enum(UtilityMeterStatus::class)],
             'propertyId' => ['nullable', 'integer', 'exists:properties,id'],
-            'unitId' => ['nullable', 'integer', 'exists:units,id'],
+            'unitIds' => ['array'],
+            'unitIds.*' => ['integer', 'distinct', 'exists:units,id'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
     public function updatedPropertyId(): void
     {
-        $this->unitId = '';
+        $this->unitIds = [];
     }
 
-    public function updatedUnitId(): void
+    public function updatedUnitIds(): void
     {
-        if (! ctype_digit($this->unitId)) {
+        $unitIds = $this->normalizedUnitIds();
+
+        if ($unitIds === []) {
             return;
         }
 
-        $unit = Unit::query()->find((int) $this->unitId);
+        $propertyIds = Unit::query()->whereIn('id', $unitIds)->pluck('property_id')->unique();
 
-        if ($unit !== null) {
-            $this->propertyId = (string) $unit->property_id;
+        if ($propertyIds->count() === 1) {
+            $this->propertyId = (string) $propertyIds->first();
         }
     }
 
     public function save(): void
     {
         $data = $this->validate();
+        $unitIds = $this->normalizedUnitIds();
+        $units = Unit::query()->whereIn('id', $unitIds)->get(['id', 'property_id']);
 
-        if ($this->propertyId === '' && $this->unitId === '') {
-            $this->addError('propertyId', __('utilities.meter_location_required'));
+        if ($units->isNotEmpty()) {
+            $propertyIds = $units->pluck('property_id')->unique();
 
-            return;
-        }
-
-        if ($this->unitId !== '') {
-            $unit = Unit::query()->findOrFail((int) $this->unitId);
-
-            if ($this->propertyId !== '' && (int) $this->propertyId !== $unit->property_id) {
-                $this->addError('unitId', __('utilities.unit_property_mismatch'));
+            if ($propertyIds->count() > 1) {
+                $this->addError('unitIds', __('utilities.units_same_property'));
 
                 return;
             }
 
-            $this->propertyId = (string) $unit->property_id;
+            if ($this->propertyId !== '' && (int) $this->propertyId !== (int) $propertyIds->first()) {
+                $this->addError('unitIds', __('utilities.unit_property_mismatch'));
+
+                return;
+            }
+
+            $this->propertyId = (string) $propertyIds->first();
+        } elseif ($this->propertyId === '') {
+            $this->addError('propertyId', __('utilities.meter_location_required'));
+
+            return;
         }
 
         $payload = [
@@ -127,22 +140,23 @@ class Form extends Component
             'installed_on' => $this->installed_on !== '' ? $this->installed_on : null,
             'status' => UtilityMeterStatus::from($this->status),
             'property_id' => (int) $this->propertyId,
-            'unit_id' => $this->unitId !== '' ? (int) $this->unitId : null,
             'notes' => $this->notes !== '' ? $this->notes : null,
         ];
 
-        if ($this->meterId !== null) {
-            $meter = UtilityMeter::query()->findOrFail($this->meterId);
-            $meter->update($payload);
-            Flux::toast(__('utilities.meter_updated'));
+        $meter = DB::transaction(function () use ($payload, $unitIds): UtilityMeter {
+            if ($this->meterId !== null) {
+                $meter = UtilityMeter::query()->findOrFail($this->meterId);
+                $meter->update($payload);
+            } else {
+                $meter = UtilityMeter::query()->create($payload);
+            }
 
-            $this->redirect(route($meter->utility_type->value.'.meters.show', $meter), navigate: true);
+            $meter->units()->sync($unitIds);
 
-            return;
-        }
+            return $meter;
+        });
 
-        $meter = UtilityMeter::query()->create($payload);
-        Flux::toast(__('utilities.meter_created'));
+        Flux::toast($this->meterId !== null ? __('utilities.meter_updated') : __('utilities.meter_created'));
 
         $this->redirect(route($meter->utility_type->value.'.meters.show', $meter), navigate: true);
     }
@@ -164,5 +178,15 @@ class Form extends Component
             'units' => $units,
             'statuses' => UtilityMeterStatus::options(),
         ]);
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function normalizedUnitIds(): array
+    {
+        $unitIds = array_map('intval', $this->unitIds);
+
+        return array_values(array_unique(array_filter($unitIds, fn (int $id): bool => $id > 0)));
     }
 }

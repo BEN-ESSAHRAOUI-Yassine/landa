@@ -51,7 +51,7 @@ test('an owner can create an electricity meter from the meter screen', function 
     expect($meter->identifier)->toBe('ELEC-001')
         ->and($meter->utility_type)->toBe(UtilityType::Electricity)
         ->and($meter->property_id)->toBe($property->id)
-        ->and($meter->unit_id)->toBeNull()
+        ->and($meter->units)->toHaveCount(0)
         ->and($meter->status)->toBe(UtilityMeterStatus::Active);
 });
 
@@ -61,14 +61,44 @@ test('a meter can be attached to a unit and inherits its property', function () 
 
     Livewire::test(Form::class)
         ->set('identifier', 'WATER-UNIT-01')
-        ->set('unitId', (string) $unit->id)
+        ->set('unitIds', [(string) $unit->id])
         ->call('save')
         ->assertHasNoErrors();
 
     $meter = UtilityMeter::firstOrFail();
 
-    expect($meter->unit_id)->toBe($unit->id)
+    expect($meter->units->pluck('id')->all())->toBe([$unit->id])
         ->and($meter->property_id)->toBe($property->id);
+});
+
+test('a meter can be shared between several units of the same property', function () {
+    $property = Property::factory()->create();
+    $units = Unit::factory()->count(3)->for($property)->create();
+
+    Livewire::test(Form::class)
+        ->set('identifier', 'ELEC-SHARED-01')
+        ->set('unitIds', $units->pluck('id')->map(fn (int $id): string => (string) $id)->all())
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $meter = UtilityMeter::firstOrFail();
+
+    expect($meter->units()->orderBy('name')->pluck('units.id')->sort()->values()->all())
+        ->toBe($units->pluck('id')->sort()->values()->all())
+        ->and($meter->property_id)->toBe($property->id);
+});
+
+test('units of different properties cannot share a meter', function () {
+    $first = Unit::factory()->create();
+    $second = Unit::factory()->create();
+
+    Livewire::test(Form::class)
+        ->set('identifier', 'ELEC-CROSS-01')
+        ->set('unitIds', [(string) $first->id, (string) $second->id])
+        ->call('save')
+        ->assertHasErrors('unitIds');
+
+    expect(UtilityMeter::count())->toBe(0);
 });
 
 test('a meter requires a property or a unit', function () {

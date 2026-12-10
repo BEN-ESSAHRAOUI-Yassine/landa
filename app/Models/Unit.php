@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
@@ -70,11 +71,11 @@ class Unit extends Model
     }
 
     /**
-     * @return HasMany<UtilityMeter, $this>
+     * @return BelongsToMany<UtilityMeter, $this>
      */
-    public function utilityMeters(): HasMany
+    public function utilityMeters(): BelongsToMany
     {
-        return $this->hasMany(UtilityMeter::class);
+        return $this->belongsToMany(UtilityMeter::class, 'utility_meter_unit');
     }
 
     /**

@@ -10,13 +10,13 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
  * @property int|null $property_id
- * @property int|null $unit_id
  * @property UtilityType $utility_type
  * @property string $identifier
  * @property string|null $description
@@ -26,13 +26,12 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Property|null $property
- * @property-read Unit|null $unit
+ * @property-read Collection<int, Unit> $units
  * @property-read Collection<int, MeterReading> $readings
  * @property-read Collection<int, Bill> $bills
  */
 #[Fillable([
     'property_id',
-    'unit_id',
     'utility_type',
     'identifier',
     'description',
@@ -66,11 +65,11 @@ class UtilityMeter extends Model
     }
 
     /**
-     * @return BelongsTo<Unit, $this>
+     * @return BelongsToMany<Unit, $this>
      */
-    public function unit(): BelongsTo
+    public function units(): BelongsToMany
     {
-        return $this->belongsTo(Unit::class);
+        return $this->belongsToMany(Unit::class, 'utility_meter_unit');
     }
 
     /**
@@ -96,15 +95,18 @@ class UtilityMeter extends Model
 
     public function locationLabel(): string
     {
-        $property = $this->unit->property ?? $this->property;
+        $this->loadMissing('units.property');
+
+        $units = $this->units;
+        $property = $units->isEmpty() ? $this->property : $units->first()->property;
 
         if ($property === null) {
             return $this->identifier;
         }
 
-        return $this->unit !== null
-            ? $property->name.' · '.$this->unit->name
-            : $property->name;
+        return $units->isEmpty()
+            ? $property->name
+            : $property->name.' · '.$units->pluck('name')->join(', ');
     }
 
     public function previousReadingFor(MeterReading $reading): ?MeterReading

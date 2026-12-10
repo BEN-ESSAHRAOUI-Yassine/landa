@@ -341,7 +341,7 @@ class Form extends Component
         }
 
         if ($record instanceof MeterReading) {
-            return [$record->meter->property_id, $record->meter->unit_id];
+            return [$record->meter->property_id ?? $record->meter->units()->first()?->property_id, null];
         }
 
         return [null, null];

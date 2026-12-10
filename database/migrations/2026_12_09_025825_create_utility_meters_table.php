@@ -14,7 +14,6 @@ return new class extends Migration
         Schema::create('utility_meters', function (Blueprint $table) {
             $table->id();
             $table->foreignId('property_id')->nullable()->constrained()->restrictOnDelete();
-            $table->foreignId('unit_id')->nullable()->constrained()->restrictOnDelete();
             $table->string('utility_type')->index();
             $table->string('identifier')->index();
             $table->string('description')->nullable();

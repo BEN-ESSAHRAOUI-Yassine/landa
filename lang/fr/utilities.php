@@ -28,6 +28,10 @@ return [
     'no_meters_description' => 'Ajoutez un compteur pour suivre les relevés et les consommations.',
     'recent_bills' => 'Factures récentes',
     'unit_property_mismatch' => 'L’unité sélectionnée appartient à un autre bien.',
+    'units' => 'Unités concernées',
+    'units_hint' => 'Sélectionnez une ou plusieurs unités. Laissez vide pour un compteur du bien entier.',
+    'units_same_property' => 'Toutes les unités d’un compteur doivent appartenir au même bien.',
+    'no_units_available' => 'Aucune unité disponible pour ce bien.',
 
     'identifier' => 'Identifiant du compteur',
     'identifier_hint' => 'Numéro affiché sur le compteur ou la facture.',

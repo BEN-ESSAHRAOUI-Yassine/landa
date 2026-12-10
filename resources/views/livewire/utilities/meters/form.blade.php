@@ -28,12 +28,40 @@
                     @endforeach
                 </flux:select>
 
-                <flux:select wire:model.live="unitId" :label="__('utilities.unit')">
-                    <flux:select.option value="">{{ __('utilities.no_unit') }}</flux:select.option>
-                    @foreach ($units as $unit)
-                        <flux:select.option :value="(string) $unit->id">{{ $unit->property->name }} · {{ $unit->name }}</flux:select.option>
-                    @endforeach
-                </flux:select>
+                <div class="space-y-2 sm:col-span-2">
+                    <div class="text-sm font-medium text-zinc-800 dark:text-zinc-200">{{ __('utilities.units') }}</div>
+                    <div class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('utilities.units_hint') }}</div>
+
+                    <div class="space-y-3">
+                        @forelse ($units->groupBy('property_id') as $propertyUnits)
+                            <div class="rounded-lg border border-zinc-200 p-3 dark:border-white/10">
+                                <div class="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                                    {{ $propertyUnits->first()->property->name }}
+                                </div>
+
+                                <div class="flex flex-wrap gap-x-6 gap-y-2">
+                                    @foreach ($propertyUnits as $unit)
+                                        <label class="flex cursor-pointer items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
+                                            <input
+                                                type="checkbox"
+                                                wire:model.live="unitIds"
+                                                value="{{ $unit->id }}"
+                                                class="size-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-500 dark:border-zinc-600 dark:bg-zinc-800"
+                                            />
+                                            <span>{{ $unit->name }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @empty
+                            <flux:text>{{ __('utilities.no_units_available') }}</flux:text>
+                        @endforelse
+                    </div>
+
+                    @error('unitIds')
+                        <flux:text class="text-sm text-red-500">{{ $message }}</flux:text>
+                    @enderror
+                </div>
 
                 <flux:input wire:model="installed_on" type="date" :label="__('utilities.installed_on')" />
                 <flux:input wire:model="description" :label="__('utilities.description')" />

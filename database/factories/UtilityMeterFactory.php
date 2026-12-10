@@ -23,7 +23,6 @@ class UtilityMeterFactory extends Factory
     {
         return [
             'property_id' => Property::factory(),
-            'unit_id' => null,
             'utility_type' => UtilityType::Electricity,
             'identifier' => strtoupper(fake()->bothify('MTR-####-??')),
             'description' => null,
@@ -58,7 +57,8 @@ class UtilityMeterFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'property_id' => $unit->property_id,
-            'unit_id' => $unit->id,
-        ]);
+        ])->afterCreating(function (UtilityMeter $meter) use ($unit): void {
+            $meter->units()->syncWithoutDetaching([$unit->id]);
+        });
     }
 }

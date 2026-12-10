@@ -51,7 +51,7 @@ class Index extends Component
 
         $meters = UtilityMeter::query()
             ->where('utility_type', $type)
-            ->with(['property', 'unit.property'])
+            ->with(['property', 'units.property'])
             ->when($this->search !== '', function (Builder $query): void {
                 $needle = '%'.$this->search.'%';
 
@@ -59,7 +59,7 @@ class Index extends Component
                     $query->where('identifier', 'like', $needle)
                         ->orWhere('description', 'like', $needle)
                         ->orWhereHas('property', fn (Builder $query) => $query->where('name', 'like', $needle))
-                        ->orWhereHas('unit', fn (Builder $query) => $query->where('name', 'like', $needle));
+                        ->orWhereHas('units', fn (Builder $query) => $query->where('name', 'like', $needle));
                 });
             })
             ->when($this->status !== '', fn (Builder $query) => $query->where('status', $this->status))
