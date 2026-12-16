@@ -20,6 +20,12 @@ class BillAllocator
      */
     public function allocate(Bill $bill, array $allocations): array
     {
+        if (! $bill->canBeAllocated()) {
+            throw ValidationException::withMessages([
+                'allocations' => __('bills.allocation_blocked'),
+            ]);
+        }
+
         $created = [];
 
         DB::transaction(function () use ($bill, $allocations, &$created): void {

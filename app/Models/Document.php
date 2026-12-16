@@ -28,7 +28,6 @@ use Illuminate\Support\Carbon;
  * @property int|null $tenant_payment_id
  * @property int|null $bill_id
  * @property int|null $bill_allocation_id
- * @property int|null $meter_reading_id
  * @property Carbon $uploaded_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -39,7 +38,6 @@ use Illuminate\Support\Carbon;
  * @property-read TenantPayment|null $tenantPayment
  * @property-read Bill|null $bill
  * @property-read BillAllocation|null $billAllocation
- * @property-read MeterReading|null $meterReading
  */
 #[Fillable([
     'category',
@@ -57,7 +55,6 @@ use Illuminate\Support\Carbon;
     'tenant_payment_id',
     'bill_id',
     'bill_allocation_id',
-    'meter_reading_id',
     'uploaded_at',
 ])]
 class Document extends Model
@@ -131,14 +128,6 @@ class Document extends Model
     public function billAllocation(): BelongsTo
     {
         return $this->belongsTo(BillAllocation::class);
-    }
-
-    /**
-     * @return BelongsTo<MeterReading, $this>
-     */
-    public function meterReading(): BelongsTo
-    {
-        return $this->belongsTo(MeterReading::class);
     }
 
     /**
@@ -218,10 +207,6 @@ class Document extends Model
             return __('documents.link_types.contract').' · '.$this->contractLabel();
         }
 
-        if ($this->meter_reading_id !== null) {
-            return __('documents.link_types.meter_reading').' · '.$this->readingLabel();
-        }
-
         if ($this->tenant_id !== null) {
             return __('documents.link_types.tenant').' · '.$this->tenant?->full_name;
         }
@@ -271,16 +256,5 @@ class Document extends Model
         }
 
         return $payment->payment_date->translatedFormat('d M Y').' · '.$payment->tenant->full_name;
-    }
-
-    private function readingLabel(): string
-    {
-        $reading = $this->meterReading;
-
-        if ($reading === null) {
-            return '—';
-        }
-
-        return $reading->reading_date->translatedFormat('d M Y').' · '.$reading->meter->identifier;
     }
 }

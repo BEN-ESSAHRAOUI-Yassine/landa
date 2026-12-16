@@ -9,10 +9,12 @@
         <flux:card class="space-y-5 p-6">
             <div class="grid gap-4 sm:grid-cols-3">
                 <flux:input wire:model="title" :label="__('bills.title_label')" required class="sm:col-span-2" />
-                <flux:select wire:model="categoryId" :label="__('bills.category')">
+                <flux:select wire:model.live="categoryId" :label="__('bills.category')">
                     <flux:select.option value="">{{ __('bills.no_category') }}</flux:select.option>
                     @foreach ($categories as $category)
-                        <flux:select.option :value="(string) $category->id">{{ $category->name }}</flux:select.option>
+                        <flux:select.option :value="(string) $category->id">
+                            {{ $category->name }}{{ $category->utility_type !== null ? ' · '.$category->utility_type->label() : '' }}
+                        </flux:select.option>
                     @endforeach
                 </flux:select>
             </div>
@@ -35,26 +37,39 @@
 
             <div class="grid gap-4 sm:grid-cols-4">
                 <flux:input wire:model="amount" :label="__('bills.amount')" :description="__('bills.amount_hint')" inputmode="decimal" />
+                <flux:input wire:model="billing_period" :label="__('bills.billing_period')" :description="__('bills.billing_period_hint')" placeholder="09-2026" required />
                 <flux:input wire:model="issue_date" type="date" :label="__('bills.issue_date')" />
                 <flux:input wire:model="due_date" type="date" :label="__('bills.due_date')" />
-                <flux:input wire:model="unit_of_measure" :label="__('bills.unit_of_measure')" />
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-4">
-                <flux:input wire:model="period_start" type="date" :label="__('bills.period_start')" />
-                <flux:input wire:model="period_end" type="date" :label="__('bills.period_end')" />
-                <flux:input wire:model="consumption" :label="__('bills.consumption')" inputmode="decimal" />
+            @error('billing_period')
+                <flux:text class="text-sm text-rose-600">{{ $message }}</flux:text>
+            @enderror
+
+            <div class="grid gap-4 sm:grid-cols-2">
                 <flux:select wire:model="utility_meter_id" :label="__('bills.meter')">
                     <flux:select.option value="">{{ __('bills.no_meter') }}</flux:select.option>
                     @foreach ($meters as $meter)
-                        <flux:select.option :value="(string) $meter->id">{{ $meter->identifier }}</flux:select.option>
+                        <flux:select.option :value="(string) $meter->id">{{ $meter->identifier }} · {{ $meter->utility_type->label() }}</flux:select.option>
                     @endforeach
                 </flux:select>
+
+                @if ($utilityType !== null)
+                    <div class="flex items-end">
+                        <flux:text class="text-sm text-zinc-500 dark:text-zinc-400">
+                            {{ __('bills.meter_filtered_by', ['type' => $utilityType->label()]) }}
+                        </flux:text>
+                    </div>
+                @endif
             </div>
+        </flux:card>
 
-            <flux:checkbox wire:model.live="paid_to_supplier" :label="__('bills.paid_to_supplier')" />
+        <flux:card class="space-y-4 p-6">
+            <flux:heading>{{ __('bills.statuses') }}</flux:heading>
 
-            @if ($paid_to_supplier)
+            <flux:checkbox wire:model.live="paid_to_supplier" :label="__('bills.paid_to_supplier')" :description="__('bills.paid_to_supplier_hint')" :disabled="$paid_before_ownership" />
+
+            @if ($paid_to_supplier && ! $paid_before_ownership)
                 <div class="grid gap-4 sm:grid-cols-3">
                     <flux:input wire:model="supplier_payment_date" type="date" :label="__('bills.supplier_payment_date')" />
                     <flux:input wire:model="supplier_payment_method" :label="__('bills.supplier_payment_method')" />
@@ -62,6 +77,15 @@
                 </div>
             @endif
 
+            <flux:separator />
+
+            <flux:checkbox wire:model.live="paid_before_ownership" :label="__('bills.paid_before_ownership')" :description="__('bills.paid_before_ownership_hint')" />
+            <flux:checkbox wire:model="excluded_from_reports" :label="__('bills.excluded_from_reports')" :description="__('bills.excluded_from_reports_hint')" />
+
+            <flux:text class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('bills.excluded_hint') }}</flux:text>
+        </flux:card>
+
+        <flux:card class="space-y-4 p-6">
             <flux:textarea wire:model="notes" :label="__('bills.notes')" rows="3" />
         </flux:card>
 

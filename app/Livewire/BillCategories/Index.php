@@ -2,11 +2,13 @@
 
 namespace App\Livewire\BillCategories;
 
+use App\Enums\UtilityType;
 use App\Models\AuditLog;
 use App\Models\BillCategory;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -23,6 +25,8 @@ class Index extends Component
     public string $name = '';
 
     public string $description = '';
+
+    public string $utilityType = '';
 
     public string $icon = '';
 
@@ -45,6 +49,8 @@ class Index extends Component
         $this->editingId = $category->id;
         $this->name = $category->name;
         $this->description = $category->description ?? '';
+        $utilityType = $category->getAttribute('utility_type');
+        $this->utilityType = $utilityType instanceof UtilityType ? $utilityType->value : '';
         $this->icon = $category->icon ?? '';
         $this->color = $category->color ?? '';
         $this->resetErrorBag();
@@ -52,7 +58,7 @@ class Index extends Component
 
     public function cancelEdit(): void
     {
-        $this->reset('editingId', 'name', 'description', 'icon', 'color');
+        $this->reset('editingId', 'name', 'description', 'utilityType', 'icon', 'color');
         $this->resetErrorBag();
     }
 
@@ -78,6 +84,7 @@ class Index extends Component
                 },
             ],
             'description' => ['nullable', 'string', 'max:255'],
+            'utilityType' => ['nullable', Rule::enum(UtilityType::class)],
             'icon' => ['nullable', 'string', 'max:60'],
             'color' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
         ]);
@@ -85,6 +92,7 @@ class Index extends Component
         $payload = [
             'name' => $data['name'],
             'description' => $this->description !== '' ? $this->description : null,
+            'utility_type' => $this->utilityType !== '' ? UtilityType::from($this->utilityType) : null,
             'icon' => $this->icon !== '' ? $this->icon : null,
             'color' => $this->color !== '' ? $this->color : null,
         ];
@@ -102,7 +110,7 @@ class Index extends Component
             Flux::toast(__('bills.category_created'));
         }
 
-        $this->reset('editingId', 'name', 'description', 'icon', 'color');
+        $this->reset('editingId', 'name', 'description', 'utilityType', 'icon', 'color');
     }
 
     public function archive(int $categoryId): void
@@ -139,6 +147,7 @@ class Index extends Component
                 ->orderByRaw('archived_at is not null')
                 ->orderBy('name')
                 ->get(),
+            'utilityTypes' => UtilityType::options(),
         ]);
     }
 }

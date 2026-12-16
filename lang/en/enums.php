@@ -77,7 +77,6 @@ return [
         'water_invoice' => 'Water invoice',
         'utility_payment_receipt' => 'Utility payment receipt',
         'expense_receipt' => 'Expense receipt',
-        'meter_reading_photo' => 'Meter reading photo',
         'property_photo' => 'Property photo',
         'other' => 'Other',
     ],

@@ -48,8 +48,11 @@
             <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.included_water') }}</flux:text><flux:heading size="lg" class="mt-1"><x-money :centimes="$kpis['included_water']" /></flux:heading></flux:card>
             <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.included_electricity') }}</flux:text><flux:heading size="lg" class="mt-1"><x-money :centimes="$kpis['included_electricity']" /></flux:heading></flux:card>
             <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.included_other') }}</flux:text><flux:heading size="lg" class="mt-1"><x-money :centimes="$kpis['included_other']" /></flux:heading></flux:card>
+            <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.supplements') }}</flux:text><flux:heading size="lg" class="mt-1"><x-money :centimes="$kpis['supplements']" /></flux:heading></flux:card>
             <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.unclassified') }}</flux:text><flux:heading size="lg" class="mt-1"><x-money :centimes="$kpis['unclassified_payments']" /></flux:heading></flux:card>
             <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.bill_expenses') }}</flux:text><flux:heading size="lg" class="mt-1"><x-money :centimes="$kpis['bill_expenses']" /></flux:heading></flux:card>
+            <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.supplier_paid') }}</flux:text><flux:heading size="lg" class="mt-1 text-emerald-700 dark:text-emerald-300"><x-money :centimes="$kpis['supplier_paid_expenses']" /></flux:heading></flux:card>
+            <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.supplier_unpaid') }}</flux:text><flux:heading size="lg" class="mt-1 text-rose-700 dark:text-rose-300"><x-money :centimes="$kpis['supplier_unpaid_expenses']" /></flux:heading></flux:card>
             <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.unknown_bills') }}</flux:text><flux:heading size="lg" class="mt-1">{{ $kpis['unknown_bills'] }}</flux:heading></flux:card>
         </div>
     </section>
@@ -113,7 +116,7 @@
                     @foreach ($lists['bills'] as $bill)
                         <li class="py-2.5">
                             <div class="flex items-start justify-between gap-3">
-                                <div class="min-w-0"><p class="truncate text-sm font-medium">{{ $bill->title }}</p><p class="truncate text-xs text-zinc-500">{{ $bill->issue_date?->translatedFormat('d M Y') ?? '—' }}</p></div>
+                                <div class="min-w-0"><p class="truncate text-sm font-medium">{{ $bill->title }}</p><p class="truncate text-xs text-zinc-500">{{ $bill->billingPeriodLabel() }}</p></div>
                                 <x-money :centimes="$bill->amount" class="shrink-0 text-sm font-medium" />
                             </div>
                         </li>

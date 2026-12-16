@@ -24,8 +24,6 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $end_date
  * @property int $monthly_rent
  * @property int|null $deposit
- * @property int|null $agreed_payment
- * @property array<int, array<string, mixed>>|null $payment_arrangement
  * @property int $due_day
  * @property PaymentFrequency $payment_frequency
  * @property ContractStatus $status
@@ -46,8 +44,6 @@ use Illuminate\Support\Carbon;
     'end_date',
     'monthly_rent',
     'deposit',
-    'agreed_payment',
-    'payment_arrangement',
     'due_day',
     'payment_frequency',
     'status',
@@ -78,8 +74,6 @@ class RentalContract extends Model
             'end_date' => 'date',
             'monthly_rent' => MoneyCast::class,
             'deposit' => MoneyCast::class,
-            'agreed_payment' => MoneyCast::class,
-            'payment_arrangement' => 'array',
             'due_day' => 'integer',
             'payment_frequency' => PaymentFrequency::class,
             'status' => ContractStatus::class,

@@ -52,6 +52,12 @@ class Index extends Component
         $meters = UtilityMeter::query()
             ->where('utility_type', $type)
             ->with(['property', 'units.property'])
+            ->withCount(['bills' => fn (Builder $query) => $query
+                ->where('paid_before_ownership', false)
+                ->where('excluded_from_reports', false)])
+            ->withSum(['bills as counted_bills_total' => fn (Builder $query) => $query
+                ->where('paid_before_ownership', false)
+                ->where('excluded_from_reports', false)], 'amount')
             ->when($this->search !== '', function (Builder $query): void {
                 $needle = '%'.$this->search.'%';
 
@@ -67,6 +73,15 @@ class Index extends Component
                 ->where('property_id', (int) $this->property))
             ->orderBy('identifier')
             ->paginate(15);
+
+        $meters->getCollection()->transform(function (UtilityMeter $meter): UtilityMeter {
+            $total = $meter->getAttribute('counted_bills_total');
+            $meter->setAttribute('counted_bills_total', $total !== null
+                ? (int) round((float) $total * 100)
+                : null);
+
+            return $meter;
+        });
 
         return view('livewire.utilities.meters.index', [
             'meters' => $meters,

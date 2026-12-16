@@ -83,7 +83,6 @@ return [
         'tenant_payment' => 'Paiement du locataire',
         'bill' => 'Facture',
         'bill_allocation' => 'Affectation de facture',
-        'meter_reading' => 'Relevé de compteur',
     ],
 
     'audit' => [

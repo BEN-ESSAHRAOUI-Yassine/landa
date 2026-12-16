@@ -108,8 +108,11 @@ class ExportService
                 [__('reports.included_water'), $this->amount($kpis['included_water'])],
                 [__('reports.included_electricity'), $this->amount($kpis['included_electricity'])],
                 [__('reports.included_other'), $this->amount($kpis['included_other'])],
+                [__('reports.supplements'), $this->amount($kpis['supplements'])],
                 [__('reports.unclassified'), $this->amount($kpis['unclassified_payments'])],
                 [__('reports.bill_expenses'), $this->amount($kpis['bill_expenses'])],
+                [__('reports.supplier_paid'), $this->amount($kpis['supplier_paid_expenses'])],
+                [__('reports.supplier_unpaid'), $this->amount($kpis['supplier_unpaid_expenses'])],
                 [__('reports.allocated_total'), $this->amount($kpis['allocated_total'])],
                 [__('reports.outstanding'), $this->amount($kpis['outstanding'])],
                 [__('reports.unknown_bills'), (string) $kpis['unknown_bills']],
@@ -262,30 +265,59 @@ class ExportService
     private function billsData(?CarbonInterface $from, ?CarbonInterface $to, ?int $propertyId): array
     {
         $bills = Bill::query()
-            ->with(['category', 'property', 'unit.property'])
+            ->with(['category', 'property', 'unit.property', 'meter'])
             ->when($propertyId !== null, fn (Builder $query) => $query->forProperty($propertyId))
-            ->tap(fn (Builder $query) => $this->applyDateRange($query, 'issue_date', $from, $to))
-            ->orderByDesc('issue_date')->get();
+            ->when($from !== null, fn (Builder $query) => $query->where('billing_period', '>=', $from->format('Y-m')))
+            ->when($to !== null, fn (Builder $query) => $query->where('billing_period', '<=', $to->format('Y-m')))
+            ->orderByDesc('billing_period')
+            ->orderByDesc('id')
+            ->get();
 
         return [
             'title' => __('exports.datasets.bills'),
-            'headers' => [__('exports.columns.id'), __('exports.columns.title_label'), __('exports.columns.category'), __('exports.columns.property'), __('exports.columns.supplier'), __('exports.columns.issue_date'), __('exports.columns.due_date'), __('exports.columns.amount'), __('exports.columns.allocated')],
+            'headers' => [
+                __('exports.columns.id'),
+                __('exports.columns.billing_period'),
+                __('exports.columns.title_label'),
+                __('exports.columns.category'),
+                __('exports.columns.utility_type'),
+                __('exports.columns.property'),
+                __('exports.columns.meter'),
+                __('exports.columns.supplier'),
+                __('exports.columns.issue_date'),
+                __('exports.columns.due_date'),
+                __('exports.columns.amount'),
+                __('exports.columns.allocated'),
+                __('exports.columns.paid_to_supplier'),
+                __('exports.columns.supplier_payment_date'),
+                __('exports.columns.paid_before_ownership'),
+                __('exports.columns.excluded_from_reports'),
+            ],
             'rows' => $bills->map(function (Bill $bill): array {
                 $category = $bill->bill_category_id !== null ? $bill->category->name : '';
                 $property = $bill->property_id !== null
                     ? $bill->property->name
                     : ($bill->unit_id !== null ? $bill->unit->property->name : '');
+                $meterIdentifier = $bill->meter()->value('identifier');
+                $utilityType = $bill->category?->utility_type;
 
                 return [
                     (string) $bill->id,
+                    $bill->billingPeriodLabel(),
                     $bill->title,
                     $category,
+                    $utilityType?->label() ?? '',
                     $property,
+                    $meterIdentifier ?? '',
                     $bill->supplier ?? '',
                     $this->date($bill->issue_date),
                     $this->date($bill->due_date),
                     $this->amount($bill->amount),
                     $this->amount((int) $bill->allocations->sum('amount')),
+                    $bill->paid_to_supplier ? __('exports.yes') : __('exports.no'),
+                    $this->date($bill->supplier_payment_date),
+                    $bill->paid_before_ownership ? __('exports.yes') : __('exports.no'),
+                    $bill->excluded_from_reports ? __('exports.yes') : __('exports.no'),
                 ];
             })->all(),
         ];
@@ -298,15 +330,17 @@ class ExportService
     {
         $allocations = BillAllocation::query()
             ->with(['tenant', 'bill'])
+            ->whereHas('bill', fn (Builder $query) => $query->counted())
             ->when($propertyId !== null, fn (Builder $query) => $query
                 ->whereHas('bill', fn (Builder $query) => $query->forProperty($propertyId)))
             ->orderByDesc('id')->get();
 
         return [
             'title' => __('exports.datasets.bill_allocations'),
-            'headers' => [__('exports.columns.id'), __('exports.columns.tenant'), __('exports.columns.title_label'), __('exports.columns.method'), __('exports.columns.amount'), __('exports.columns.paid'), __('exports.columns.balance')],
+            'headers' => [__('exports.columns.id'), __('exports.columns.billing_period'), __('exports.columns.tenant'), __('exports.columns.title_label'), __('exports.columns.method'), __('exports.columns.amount'), __('exports.columns.paid'), __('exports.columns.balance')],
             'rows' => $allocations->map(fn (BillAllocation $allocation): array => [
                 (string) $allocation->id,
+                $allocation->bill->billingPeriodLabel(),
                 $allocation->tenant->full_name,
                 $allocation->bill->title,
                 $allocation->method->label(),

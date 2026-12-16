@@ -25,15 +25,13 @@ class BillFactory extends Factory
             'title' => fake()->sentence(3),
             'description' => null,
             'amount' => 30000,
-            'period_start' => now()->startOfMonth()->toDateString(),
-            'period_end' => now()->endOfMonth()->toDateString(),
+            'billing_period' => now()->format('Y-m'),
             'issue_date' => now()->toDateString(),
             'due_date' => now()->addDays(10)->toDateString(),
-            'consumption' => null,
-            'unit_of_measure' => null,
             'utility_meter_id' => null,
-            'meter_reading_id' => null,
             'paid_to_supplier' => false,
+            'paid_before_ownership' => false,
+            'excluded_from_reports' => false,
             'supplier_payment_date' => null,
             'supplier_payment_method' => null,
             'supplier_reference' => null,
@@ -52,6 +50,22 @@ class BillFactory extends Factory
         return $this->state(fn (array $attributes): array => [
             'paid_to_supplier' => true,
             'supplier_payment_date' => now()->toDateString(),
+        ]);
+    }
+
+    public function paidBeforeOwnership(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'paid_before_ownership' => true,
+            'paid_to_supplier' => false,
+            'supplier_payment_date' => null,
+        ]);
+    }
+
+    public function excludedFromReports(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'excluded_from_reports' => true,
         ]);
     }
 

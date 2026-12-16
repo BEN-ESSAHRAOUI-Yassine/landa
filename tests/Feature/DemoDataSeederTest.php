@@ -23,7 +23,9 @@ test('the demo data seeder creates a coherent portfolio', function () {
         ->and(TenantPaymentComponent::count())->toBe(5)
         ->and(BillCategory::count())->toBe(8)
         ->and(Bill::count())->toBe(6)
-        ->and(BillAllocation::count())->toBe(2)
+        ->and(Bill::query()->whereNotNull('billing_period')->count())->toBe(6)
+        ->and(BillCategory::query()->whereNotNull('utility_type')->count())->toBe(2)
+        ->and(BillAllocation::count())->toBe(1)
         ->and(Bill::query()->unknownAmount()->count())->toBe(1)
         ->and(UtilityMeter::count())->toBe(5);
 });
@@ -40,6 +42,6 @@ test('the demo data seeder can be run twice without duplicating data', function 
         ->and(TenantPaymentComponent::count())->toBe(5)
         ->and(BillCategory::count())->toBe(8)
         ->and(Bill::count())->toBe(6)
-        ->and(BillAllocation::count())->toBe(2)
+        ->and(BillAllocation::count())->toBe(1)
         ->and(UtilityMeter::count())->toBe(5);
 });

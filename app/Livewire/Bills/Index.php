@@ -30,6 +30,9 @@ class Index extends Component
     #[Url(except: 'active')]
     public string $state = 'active';
 
+    #[Url(except: 'all')]
+    public string $calculation = 'all';
+
     public function updated(): void
     {
         $this->resetPage();
@@ -37,31 +40,33 @@ class Index extends Component
 
     public function clearFilters(): void
     {
-        $this->reset('search', 'category', 'property', 'amount', 'state');
+        $this->reset('search', 'category', 'property', 'amount', 'state', 'calculation');
         $this->state = 'active';
+        $this->calculation = 'all';
         $this->resetPage();
     }
 
     public function render(): View
     {
-        $base = $this->filteredQuery();
-
-        $bills = (clone $base)
+        $bills = $this->filteredQuery()
             ->with(['category', 'property', 'unit.property', 'allocations'])
-            ->orderByDesc('issue_date')
+            ->orderByDesc('billing_period')
             ->orderByDesc('id')
             ->paginate(15);
 
-        $all = (clone $base)->with('allocations')->get();
+        $counted = (clone $this->baseQuery())->counted()->with('allocations')->get();
+        $excluded = (clone $this->baseQuery())->excludedFromCalculations()->get();
 
         return view('livewire.bills.index', [
             'bills' => $bills,
             'categories' => BillCategory::query()->orderBy('name')->get(),
             'properties' => Property::query()->active()->orderBy('name')->get(),
-            'knownTotal' => (int) $all->whereNotNull('amount')->sum('amount'),
-            'unknownCount' => $all->whereNull('amount')->count(),
-            'allocatedTotal' => (int) $all->sum(fn (Bill $bill): int => (int) $bill->allocations->sum('amount')),
-            'hasFilters' => $this->search !== '' || $this->category !== '' || $this->property !== '' || $this->amount !== '' || $this->state !== 'active',
+            'knownTotal' => (int) $counted->whereNotNull('amount')->sum('amount'),
+            'unknownCount' => $counted->whereNull('amount')->count(),
+            'allocatedTotal' => (int) $counted->sum(fn (Bill $bill): int => (int) $bill->allocations->sum('amount')),
+            'excludedTotal' => (int) $excluded->whereNotNull('amount')->sum('amount'),
+            'excludedCount' => $excluded->count(),
+            'hasFilters' => $this->search !== '' || $this->category !== '' || $this->property !== '' || $this->amount !== '' || $this->state !== 'active' || $this->calculation !== 'all',
         ]);
     }
 
@@ -70,6 +75,16 @@ class Index extends Component
      */
     private function filteredQuery(): Builder
     {
+        return $this->baseQuery()
+            ->when($this->calculation === 'counted', fn (Builder $query) => $query->counted())
+            ->when($this->calculation === 'excluded', fn (Builder $query) => $query->excludedFromCalculations());
+    }
+
+    /**
+     * @return Builder<Bill>
+     */
+    private function baseQuery(): Builder
+    {
         return Bill::query()
             ->when($this->search !== '', function (Builder $query): void {
                 $needle = '%'.$this->search.'%';
@@ -77,6 +92,7 @@ class Index extends Component
                     $query->where('title', 'like', $needle)
                         ->orWhere('supplier', 'like', $needle)
                         ->orWhere('description', 'like', $needle)
+                        ->orWhere('billing_period', 'like', $needle)
                         ->orWhereHas('property', fn (Builder $query) => $query->where('name', 'like', $needle));
                 });
             })

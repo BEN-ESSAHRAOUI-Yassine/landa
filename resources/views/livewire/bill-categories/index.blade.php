@@ -16,9 +16,15 @@
         </div>
 
         <form wire:submit="save" class="space-y-4">
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <flux:input wire:model="name" :label="__('bills.category_name')" required />
                 <flux:input wire:model="description" :label="__('bills.category_description')" />
+                <flux:select wire:model="utilityType" :label="__('bills.utility_type')">
+                    <flux:select.option value="">{{ __('bills.no_utility_type') }}</flux:select.option>
+                    @foreach ($utilityTypes as $value => $label)
+                        <flux:select.option :value="$value">{{ $label }}</flux:select.option>
+                    @endforeach
+                </flux:select>
                 <flux:input wire:model="icon" :label="__('bills.icon')" />
                 <flux:input wire:model="color" :label="__('bills.color')" placeholder="#2563eb" />
             </div>
@@ -40,6 +46,7 @@
             <flux:table.columns>
                 <flux:table.column>{{ __('bills.category_name') }}</flux:table.column>
                 <flux:table.column>{{ __('bills.category_description') }}</flux:table.column>
+                <flux:table.column>{{ __('bills.utility_type') }}</flux:table.column>
                 <flux:table.column>{{ __('bills.bill_count') }}</flux:table.column>
                 <flux:table.column>{{ __('bills.status') }}</flux:table.column>
                 <flux:table.column align="end">{{ __('bills.actions') }}</flux:table.column>
@@ -49,6 +56,13 @@
                     <flux:table.row :key="$category->id">
                         <flux:table.cell><span class="font-medium">{{ $category->name }}</span></flux:table.cell>
                         <flux:table.cell>{{ $category->description ?: '—' }}</flux:table.cell>
+                        <flux:table.cell>
+                            @if ($category->utility_type !== null)
+                                <flux:badge size="sm" color="blue">{{ $category->utility_type->label() }}</flux:badge>
+                            @else
+                                <span class="text-sm text-zinc-500">—</span>
+                            @endif
+                        </flux:table.cell>
                         <flux:table.cell>{{ $category->bills_count }}</flux:table.cell>
                         <flux:table.cell>
                             @if ($category->isArchived())
@@ -69,7 +83,7 @@
                         </flux:table.cell>
                     </flux:table.row>
                 @empty
-                    <flux:table.row><flux:table.cell colspan="5">{{ __('bills.no_categories') }}</flux:table.cell></flux:table.row>
+                    <flux:table.row><flux:table.cell colspan="6">{{ __('bills.no_categories') }}</flux:table.cell></flux:table.row>
                 @endforelse
             </flux:table.rows>
         </flux:table>

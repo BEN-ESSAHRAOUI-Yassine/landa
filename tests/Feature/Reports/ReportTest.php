@@ -3,6 +3,7 @@
 use App\Enums\BillAllocationMethod;
 use App\Enums\PaymentComponentKind;
 use App\Enums\PaymentMethod;
+use App\Livewire\Reports\Index as ReportsIndex;
 use App\Models\Bill;
 use App\Models\BillAllocation;
 use App\Models\Property;
@@ -11,12 +12,14 @@ use App\Models\Tenant;
 use App\Models\TenantPayment;
 use App\Models\Unit;
 use App\Models\User;
+use App\Models\UtilityMeter;
 use App\Services\Bills\BillAllocator;
 use App\Services\Bills\BillRecorder;
 use App\Services\Payments\TenantPaymentRecorder;
 use App\Services\Reports\ReportPeriod;
 use App\Services\Reports\ReportService;
 use Illuminate\Support\Carbon;
+use Livewire\Livewire;
 
 beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-03-15 12:00:00'));
@@ -30,19 +33,12 @@ function financialScenario(): array
     $tenant = Tenant::factory()->create(['full_name' => 'Locataire A']);
     $contract = RentalContract::factory()->for($unit)->for($tenant)->create([
         'monthly_rent' => 90000,
-        'agreed_payment' => 100000,
-        'payment_arrangement' => [
-            ['label' => 'Loyer', 'kind' => 'rent', 'amount' => 90000, 'included_in_total' => true],
-            ['label' => 'Eau incluse', 'kind' => 'water', 'amount' => 5000, 'included_in_total' => true],
-            ['label' => 'Électricité incluse', 'kind' => 'electricity', 'amount' => 5000, 'included_in_total' => true],
-        ],
     ]);
 
     $otherTenant = Tenant::factory()->create(['full_name' => 'Locataire B']);
     $otherUnit = Unit::factory()->for($property)->create(['name' => 'Chambre 2']);
     $otherContract = RentalContract::factory()->for($otherUnit)->for($otherTenant)->create([
         'monthly_rent' => 90000,
-        'agreed_payment' => 90000,
     ]);
 
     return compact('property', 'unit', 'tenant', 'contract', 'otherTenant', 'otherUnit', 'otherContract');
@@ -230,12 +226,24 @@ test('reports separate payments, rent, included utilities and bill expenses with
         ->and($kpis['bill_expenses'])->toBe(30000);
 });
 
-test('different tenants can have different payment arrangements', function () {
+test('payment components stay attached to the tenant payment and never touch the contract', function () {
     $scenario = financialScenario();
 
-    expect($scenario['contract']->agreed_payment)->toBe(100000)
-        ->and($scenario['otherContract']->agreed_payment)->toBe(90000)
-        ->and($scenario['contract']->payment_arrangement)->toHaveCount(3);
+    $payment = app(TenantPaymentRecorder::class)->record($scenario['tenant'], [
+        'rental_contract_id' => $scenario['contract']->id,
+        'unit_id' => $scenario['unit']->id,
+        'amount' => 100000,
+        'payment_date' => '2026-03-10',
+        'payment_method' => PaymentMethod::Cash,
+    ], [
+        ['label' => 'Loyer', 'kind' => PaymentComponentKind::Rent, 'amount' => 90000, 'included_in_total' => true],
+        ['label' => 'Supplément eau', 'kind' => PaymentComponentKind::Water, 'amount' => 10000, 'included_in_total' => false],
+    ]);
+
+    expect($payment->components)->toHaveCount(2)
+        ->and($payment->components->where('included_in_total', false)->sum('amount'))->toBe(10000)
+        ->and($scenario['otherContract']->monthly_rent)->toBe(90000)
+        ->and($scenario['contract']->monthly_rent)->toBe(90000);
 });
 
 test('guests cannot access the new financial screens', function () {
@@ -244,4 +252,119 @@ test('guests cannot access the new financial screens', function () {
     foreach (['payments.index', 'payments.create', 'bills.index', 'bills.create', 'bill-categories.index', 'reports.index'] as $route) {
         $this->get(route($route))->assertRedirect(route('login'));
     }
+});
+
+test('reports group counted bills by meter and by billing period', function () {
+    $scenario = financialScenario();
+    $waterMeter = UtilityMeter::factory()->water()->create([
+        'property_id' => $scenario['property']->id,
+        'identifier' => 'EAU-01',
+    ]);
+    $electricityMeter = UtilityMeter::factory()->electricity()->create([
+        'property_id' => $scenario['property']->id,
+        'identifier' => 'ELEC-01',
+    ]);
+
+    app(BillRecorder::class)->create([
+        'property_id' => $scenario['property']->id,
+        'title' => 'Eau mars',
+        'amount' => 30000,
+        'billing_period' => '2026-03',
+        'utility_meter_id' => $waterMeter->id,
+    ]);
+    app(BillRecorder::class)->create([
+        'property_id' => $scenario['property']->id,
+        'title' => 'Eau avril',
+        'amount' => 20000,
+        'billing_period' => '2026-04',
+        'utility_meter_id' => $waterMeter->id,
+    ]);
+    app(BillRecorder::class)->create([
+        'property_id' => $scenario['property']->id,
+        'title' => 'Electricite mars',
+        'amount' => 40000,
+        'billing_period' => '2026-03',
+        'utility_meter_id' => $electricityMeter->id,
+    ]);
+    app(BillRecorder::class)->create([
+        'property_id' => $scenario['property']->id,
+        'title' => 'Ancienne facture',
+        'amount' => 90000,
+        'billing_period' => '2026-03',
+        'utility_meter_id' => $waterMeter->id,
+        'paid_before_ownership' => true,
+    ]);
+
+    $period = ReportPeriod::fromInputs('current_month');
+    $byMeter = app(ReportService::class)->billsByMeter($period);
+
+    expect($byMeter)->toHaveCount(2)
+        ->and($byMeter[0]['label'])->toBe('ELEC-01')
+        ->and($byMeter[0]['amount'])->toBe(40000)
+        ->and($byMeter[1]['label'])->toBe('EAU-01')
+        ->and($byMeter[1]['amount'])->toBe(30000);
+});
+
+test('reports group supplier payments by their real payment date', function () {
+    $scenario = financialScenario();
+
+    app(BillRecorder::class)->create([
+        'property_id' => $scenario['property']->id,
+        'title' => 'Facture payee tot',
+        'amount' => 30000,
+        'billing_period' => '2026-03',
+        'paid_to_supplier' => true,
+        'supplier_payment_date' => '2026-03-05',
+    ]);
+    app(BillRecorder::class)->create([
+        'property_id' => $scenario['property']->id,
+        'title' => 'Facture payee aussi tot',
+        'amount' => 20000,
+        'billing_period' => '2026-02',
+        'paid_to_supplier' => true,
+        'supplier_payment_date' => '2026-03-05',
+    ]);
+    app(BillRecorder::class)->create([
+        'property_id' => $scenario['property']->id,
+        'title' => 'Facture payee tard',
+        'amount' => 50000,
+        'billing_period' => '2026-02',
+        'paid_to_supplier' => true,
+        'supplier_payment_date' => '2026-03-25',
+    ]);
+    app(BillRecorder::class)->create([
+        'property_id' => $scenario['property']->id,
+        'title' => 'Facture non payee',
+        'amount' => 70000,
+        'billing_period' => '2026-03',
+        'paid_to_supplier' => false,
+    ]);
+
+    $period = ReportPeriod::fromInputs('current_month');
+    $byDate = app(ReportService::class)->supplierPaymentsByDate($period);
+
+    expect($byDate)->toHaveCount(2)
+        ->and($byDate[0]['key'])->toBe('2026-03-05')
+        ->and($byDate[0]['amount'])->toBe(50000)
+        ->and($byDate[1]['key'])->toBe('2026-03-25')
+        ->and($byDate[1]['amount'])->toBe(50000);
+});
+
+test('the reports screen renders the meter and supplier payment charts', function () {
+    $scenario = financialScenario();
+    $meter = UtilityMeter::factory()->water()->create(['property_id' => $scenario['property']->id]);
+
+    app(BillRecorder::class)->create([
+        'property_id' => $scenario['property']->id,
+        'title' => 'Eau mars',
+        'amount' => 30000,
+        'billing_period' => '2026-03',
+        'utility_meter_id' => $meter->id,
+        'paid_to_supplier' => true,
+        'supplier_payment_date' => '2026-03-08',
+    ]);
+
+    Livewire::test(ReportsIndex::class)
+        ->assertOk()
+        ->assertSee($meter->identifier);
 });

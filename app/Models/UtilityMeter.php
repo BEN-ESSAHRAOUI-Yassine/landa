@@ -27,7 +27,6 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Property|null $property
  * @property-read Collection<int, Unit> $units
- * @property-read Collection<int, MeterReading> $readings
  * @property-read Collection<int, Bill> $bills
  */
 #[Fillable([
@@ -73,14 +72,6 @@ class UtilityMeter extends Model
     }
 
     /**
-     * @return HasMany<MeterReading, $this>
-     */
-    public function readings(): HasMany
-    {
-        return $this->hasMany(MeterReading::class);
-    }
-
-    /**
      * @return HasMany<Bill, $this>
      */
     public function bills(): HasMany
@@ -107,22 +98,5 @@ class UtilityMeter extends Model
         return $units->isEmpty()
             ? $property->name
             : $property->name.' · '.$units->pluck('name')->join(', ');
-    }
-
-    public function previousReadingFor(MeterReading $reading): ?MeterReading
-    {
-        return $this->readings()
-            ->whereDate('reading_date', '<', $reading->reading_date->toDateString())
-            ->latest('reading_date')
-            ->latest('id')
-            ->first();
-    }
-
-    public function latestReading(): ?MeterReading
-    {
-        return $this->readings()
-            ->latest('reading_date')
-            ->latest('id')
-            ->first();
     }
 }

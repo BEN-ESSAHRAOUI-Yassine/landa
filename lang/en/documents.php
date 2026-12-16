@@ -83,7 +83,6 @@ return [
         'tenant_payment' => 'Tenant payment',
         'bill' => 'Bill',
         'bill_allocation' => 'Bill allocation',
-        'meter_reading' => 'Meter reading',
     ],
 
     'audit' => [

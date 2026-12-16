@@ -41,9 +41,12 @@ class Index extends Component
             'period' => $period,
             'kpis' => $reports->kpis($period, $propertyId),
             'series' => $reports->monthlySeries($period->start, $period->end, $propertyId),
+            'billsByMeter' => $reports->billsByMeter($period, $propertyId),
+            'supplierPayments' => $reports->supplierPaymentsByDate($period, $propertyId),
             'properties' => Property::query()->active()->orderBy('name')->get(),
             'presets' => $this->presetOptions(),
             'outstanding' => BillAllocation::query()
+                ->whereHas('bill', fn ($query) => $query->counted())
                 ->when($propertyId !== null, fn ($query) => $query
                     ->whereHas('bill', fn ($query) => $query->forProperty($propertyId)))
                 ->with(['tenant', 'bill'])

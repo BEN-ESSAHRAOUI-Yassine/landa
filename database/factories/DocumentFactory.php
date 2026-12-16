@@ -38,7 +38,6 @@ class DocumentFactory extends Factory
             'tenant_payment_id' => null,
             'bill_id' => null,
             'bill_allocation_id' => null,
-            'meter_reading_id' => null,
             'uploaded_at' => now(),
         ];
     }

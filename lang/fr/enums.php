@@ -77,7 +77,6 @@ return [
         'water_invoice' => 'Facture d’eau',
         'utility_payment_receipt' => 'Reçu de paiement d’énergie',
         'expense_receipt' => 'Justificatif de dépense',
-        'meter_reading_photo' => 'Photo de relevé',
         'property_photo' => 'Photo du bien',
         'other' => 'Autre',
     ],

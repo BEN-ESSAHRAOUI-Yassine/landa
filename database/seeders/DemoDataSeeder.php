@@ -47,15 +47,15 @@ class DemoDataSeeder extends Seeder
         $karim = $this->tenant('Karim Tazi', '+212 663 333 333', 'karim@example.test');
         $salma = $this->tenant('Salma Idrissi', '+212 664 444 444', 'salma@example.test');
 
-        $contractOne = $this->contract($apartmentOne, $yassine, 450000, 900000, null, ContractStatus::Active);
-        $contractTwo = $this->contract($apartmentTwo, $nadia, 420000, null, 420000, ContractStatus::Active);
-        $contractVilla = $this->contract($villaUnit, $karim, 1200000, 2400000, 1000000, ContractStatus::Active);
-        $contractShop = $this->contract($shop, $salma, 800000, null, null, ContractStatus::Active);
-        $this->contract($apartmentThree, $karim, 380000, null, null, ContractStatus::Completed);
+        $contractOne = $this->contract($apartmentOne, $yassine, 450000, 900000, ContractStatus::Active);
+        $contractTwo = $this->contract($apartmentTwo, $nadia, 420000, null, ContractStatus::Active);
+        $contractVilla = $this->contract($villaUnit, $karim, 1200000, 2400000, ContractStatus::Active);
+        $contractShop = $this->contract($shop, $salma, 800000, null, ContractStatus::Active);
+        $this->contract($apartmentThree, $karim, 380000, null, ContractStatus::Completed);
 
-        $this->seedMeters($alAmal, $villa, $apartmentOne, $apartmentTwo, $villaUnit);
+        $this->seedMeters($alAmal, $villa, $local, $apartmentTwo, $apartmentThree, $apartmentFour, $villaUnit, $shop);
         $this->seedPayments($contractOne, $contractTwo, $contractVilla, $contractShop);
-        $this->seedBills($alAmal, $villa, $local, $apartmentOne, $apartmentTwo, $villaUnit, $shop, $yassine, $nadia);
+        $this->seedBills($alAmal, $villa, $local, $apartmentOne, $apartmentTwo, $villaUnit, $shop, $yassine);
     }
 
     private function property(string $name, PropertyType $type, string $address, string $city, string $postalCode): Property
@@ -89,7 +89,6 @@ class DemoDataSeeder extends Seeder
         Tenant $tenant,
         int $monthlyRent,
         ?int $deposit,
-        ?int $agreedPayment,
         ContractStatus $status,
     ): RentalContract {
         return RentalContract::query()->firstOrCreate(
@@ -99,10 +98,6 @@ class DemoDataSeeder extends Seeder
                 'end_date' => $status === ContractStatus::Completed ? now()->subMonth()->endOfMonth() : null,
                 'monthly_rent' => $monthlyRent,
                 'deposit' => $deposit,
-                'agreed_payment' => $agreedPayment,
-                'payment_arrangement' => [
-                    ['label' => 'Loyer', 'kind' => 'rent', 'amount' => $monthlyRent, 'included_in_total' => true],
-                ],
                 'due_day' => 5,
                 'payment_frequency' => PaymentFrequency::Monthly,
                 'status' => $status,
@@ -110,15 +105,23 @@ class DemoDataSeeder extends Seeder
         );
     }
 
-    private function seedMeters(Property $alAmal, Property $villa, Unit $apartmentOne, Unit $apartmentTwo, Unit $villaUnit): void
-    {
+    private function seedMeters(
+        Property $alAmal,
+        Property $villa,
+        Property $local,
+        Unit $apartmentTwo,
+        Unit $apartmentThree,
+        Unit $apartmentFour,
+        Unit $villaUnit,
+        Unit $shop,
+    ): void {
         foreach ([
-            [$apartmentOne->property, $apartmentOne, UtilityType::Electricity, 'ELEC-A1'],
-            [$apartmentTwo->property, $apartmentTwo, UtilityType::Electricity, 'ELEC-A2'],
-            [$villa, $villaUnit, UtilityType::Electricity, 'ELEC-VILLA'],
-            [$alAmal, null, UtilityType::Water, 'EAU-ALAMAL'],
-            [$villa, $villaUnit, UtilityType::Water, 'EAU-VILLA'],
-        ] as [$property, $unit, $type, $identifier]) {
+            [$alAmal, [], UtilityType::Water, 'EAU-ALAMAL'],
+            [$local, [$shop], UtilityType::Electricity, 'ELEC-LOCAL'],
+            [$alAmal, [$apartmentTwo, $apartmentThree, $apartmentFour], UtilityType::Electricity, 'ELEC-ETAGES'],
+            [$villa, [$villaUnit], UtilityType::Water, 'EAU-VILLA'],
+            [$villa, [$villaUnit], UtilityType::Electricity, 'ELEC-VILLA'],
+        ] as [$property, $units, $type, $identifier]) {
             $meter = UtilityMeter::query()->firstOrCreate(
                 ['identifier' => $identifier],
                 [
@@ -128,8 +131,8 @@ class DemoDataSeeder extends Seeder
                 ],
             );
 
-            if ($unit !== null) {
-                $meter->units()->syncWithoutDetaching([$unit->id]);
+            if ($units !== []) {
+                $meter->units()->syncWithoutDetaching(array_map(fn (Unit $unit): int => $unit->id, $units));
             }
         }
     }
@@ -198,30 +201,40 @@ class DemoDataSeeder extends Seeder
         Unit $villaUnit,
         Unit $shop,
         Tenant $yassine,
-        Tenant $nadia,
     ): void {
         $categories = [];
 
-        foreach (['Eau', 'Électricité', 'Entretien', 'Internet', 'Nettoyage', 'Charges de copropriété', 'Réparations', 'Autres'] as $name) {
+        foreach ([
+            'Eau' => UtilityType::Water,
+            'Électricité' => UtilityType::Electricity,
+            'Entretien' => null,
+            'Internet' => null,
+            'Nettoyage' => null,
+            'Charges de copropriété' => null,
+            'Réparations' => null,
+            'Autres' => null,
+        ] as $name => $utilityType) {
             $categories[$name] = BillCategory::query()->firstOrCreate(
                 ['name_key' => BillCategory::normalizeName($name)],
-                ['name' => $name],
+                ['name' => $name, 'utility_type' => $utilityType],
             );
         }
 
-        $water = $this->bill($categories['Eau'], $alAmal, $apartmentOne, 'Facture d’eau Al Amal', 30000, $apartmentOne);
+        $water = $this->bill($categories['Eau'], $alAmal, $apartmentOne, 'Facture d’eau Al Amal', 30000, UtilityMeter::query()->where('identifier', 'EAU-ALAMAL')->first());
         $this->allocation($water, $yassine, 15000);
 
-        $electricity = $this->bill($categories['Électricité'], $villa, $villaUnit, 'Facture d’électricité villa', 60000);
-        $this->allocation($electricity, $yassine, 20000);
+        $this->bill($categories['Électricité'], $villa, $villaUnit, 'Facture d’électricité villa', 60000, UtilityMeter::query()->where('identifier', 'ELEC-VILLA')->first());
 
         $this->bill($categories['Entretien'], $alAmal, null, 'Entretien annuel de l’immeuble', 120000);
+
         $this->bill($categories['Internet'], $local, $shop, 'Abonnement internet du local', 30000);
+
         $this->bill($categories['Nettoyage'], $villa, $villaUnit, 'Nettoyage de la villa', null);
+
         $this->bill($categories['Réparations'], $alAmal, $apartmentTwo, 'Réparation plomberie appartement 2', 45000);
     }
 
-    private function bill(BillCategory $category, Property $property, ?Unit $unit, string $title, ?int $amount, ?Unit $readingUnit = null): Bill
+    private function bill(BillCategory $category, Property $property, ?Unit $unit, string $title, ?int $amount, ?UtilityMeter $meter = null): Bill
     {
         return Bill::query()->firstOrCreate(
             ['title' => $title],
@@ -231,10 +244,10 @@ class DemoDataSeeder extends Seeder
                 'unit_id' => $unit?->id,
                 'supplier' => 'Fournisseur local',
                 'amount' => $amount,
+                'billing_period' => now()->subDays(20)->format('Y-m'),
                 'issue_date' => now()->subDays(20)->toDateString(),
                 'due_date' => now()->addDays(10)->toDateString(),
-                'consumption' => $readingUnit !== null ? 40 : null,
-                'unit_of_measure' => $readingUnit !== null ? 'm³' : null,
+                'utility_meter_id' => $meter?->id,
                 'paid_to_supplier' => false,
             ],
         );
