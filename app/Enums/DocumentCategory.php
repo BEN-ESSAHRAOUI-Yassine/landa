@@ -10,7 +10,6 @@ enum DocumentCategory: string
     case WaterInvoice = 'water_invoice';
     case UtilityPaymentReceipt = 'utility_payment_receipt';
     case ExpenseReceipt = 'expense_receipt';
-    case MeterReadingPhoto = 'meter_reading_photo';
     case PropertyPhoto = 'property_photo';
     case Other = 'other';
 
@@ -28,7 +27,6 @@ enum DocumentCategory: string
             self::WaterInvoice => 'beaker',
             self::UtilityPaymentReceipt => 'receipt-percent',
             self::ExpenseReceipt => 'receipt-refund',
-            self::MeterReadingPhoto => 'camera',
             self::PropertyPhoto => 'photo',
             self::Other => 'document',
         };

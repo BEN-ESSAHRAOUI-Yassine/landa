@@ -40,9 +40,42 @@
         <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.included_water') }}</flux:text><flux:heading size="lg" class="mt-1"><x-money :centimes="$kpis['included_water']" /></flux:heading></flux:card>
         <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.included_electricity') }}</flux:text><flux:heading size="lg" class="mt-1"><x-money :centimes="$kpis['included_electricity']" /></flux:heading></flux:card>
         <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.included_other') }}</flux:text><flux:heading size="lg" class="mt-1"><x-money :centimes="$kpis['included_other']" /></flux:heading></flux:card>
+        <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.supplements') }}</flux:text><flux:heading size="lg" class="mt-1"><x-money :centimes="$kpis['supplements']" /></flux:heading></flux:card>
+        <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.supplier_paid') }}</flux:text><flux:heading size="lg" class="mt-1 text-emerald-700 dark:text-emerald-300"><x-money :centimes="$kpis['supplier_paid_expenses']" /></flux:heading></flux:card>
+        <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.supplier_unpaid') }}</flux:text><flux:heading size="lg" class="mt-1 text-rose-700 dark:text-rose-300"><x-money :centimes="$kpis['supplier_unpaid_expenses']" /></flux:heading></flux:card>
         <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.bill_expenses') }}</flux:text><flux:heading size="lg" class="mt-1"><x-money :centimes="$kpis['bill_expenses']" /></flux:heading></flux:card>
         <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.allocated_total') }}</flux:text><flux:heading size="lg" class="mt-1"><x-money :centimes="$kpis['allocated_total']" /></flux:heading></flux:card>
         <flux:card class="p-5"><flux:text class="text-xs uppercase text-zinc-500">{{ __('reports.outstanding') }}</flux:text><flux:heading size="lg" class="mt-1 text-rose-700 dark:text-rose-300"><x-money :centimes="$kpis['outstanding']" /></flux:heading></flux:card>
+    </div>
+
+    <div class="grid gap-4 xl:grid-cols-2">
+        <flux:card class="p-6">
+            <div>
+                <flux:heading>{{ __('reports.bills_by_meter') }}</flux:heading>
+                <flux:text class="mt-1">{{ __('reports.bills_by_meter_hint') }}</flux:text>
+            </div>
+            <div class="mt-4">
+                @if ($billsByMeter === [])
+                    <flux:text>{{ __('reports.no_data') }}</flux:text>
+                @else
+                    <x-bar-chart :series="array_map(fn (array $row): array => ['label' => $row['label'], 'value' => $row['amount']], $billsByMeter)" format="money" color="sky" />
+                @endif
+            </div>
+        </flux:card>
+
+        <flux:card class="p-6">
+            <div>
+                <flux:heading>{{ __('reports.supplier_payments_by_date') }}</flux:heading>
+                <flux:text class="mt-1">{{ __('reports.supplier_payments_by_date_hint') }}</flux:text>
+            </div>
+            <div class="mt-4">
+                @if ($supplierPayments === [])
+                    <flux:text>{{ __('reports.no_data') }}</flux:text>
+                @else
+                    <x-bar-chart :series="array_map(fn (array $row): array => ['label' => $row['label'], 'value' => $row['amount']], $supplierPayments)" format="money" color="green" />
+                @endif
+            </div>
+        </flux:card>
     </div>
 
     <flux:card class="p-6">

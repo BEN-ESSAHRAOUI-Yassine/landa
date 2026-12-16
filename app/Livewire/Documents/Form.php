@@ -7,7 +7,6 @@ use App\Models\AuditLog;
 use App\Models\Bill;
 use App\Models\BillAllocation;
 use App\Models\Document;
-use App\Models\MeterReading;
 use App\Models\Property;
 use App\Models\RentalContract;
 use App\Models\Tenant;
@@ -140,7 +139,6 @@ class Form extends Component
             'tenant_payment_id' => null,
             'bill_id' => null,
             'bill_allocation_id' => null,
-            'meter_reading_id' => null,
         ];
 
         if ($this->linkType !== '') {
@@ -228,7 +226,6 @@ class Form extends Component
             'bill_allocation' => BillAllocation::class,
             'contract' => RentalContract::class,
             'tenant' => Tenant::class,
-            'meter_reading' => MeterReading::class,
         ];
     }
 
@@ -240,7 +237,6 @@ class Form extends Component
             'bill_allocation' => 'bill_allocation_id',
             'contract' => 'rental_contract_id',
             'tenant' => 'tenant_id',
-            'meter_reading' => 'meter_reading_id',
             default => throw new \InvalidArgumentException("Unsupported document link type [{$type}]."),
         };
     }
@@ -261,8 +257,6 @@ class Form extends Component
                 ->mapWithKeys(fn (RentalContract $contract): array => [$contract->id => $contract->unit->property->name.' · '.$contract->tenant->full_name])->all(),
             'tenant' => Tenant::query()->orderBy('full_name')->get()
                 ->mapWithKeys(fn (Tenant $tenant): array => [$tenant->id => $tenant->full_name])->all(),
-            'meter_reading' => MeterReading::query()->with('meter')->orderByDesc('reading_date')->limit(100)->get()
-                ->mapWithKeys(fn (MeterReading $reading): array => [$reading->id => $reading->reading_date->translatedFormat('d M Y').' · '.$reading->meter->identifier])->all(),
             default => [],
         };
     }
@@ -278,7 +272,6 @@ class Form extends Component
             'bill_allocation' => 'bill_allocation_id',
             'contract' => 'rental_contract_id',
             'tenant' => 'tenant_id',
-            'meter_reading' => 'meter_reading_id',
         ];
 
         foreach ($map as $type => $column) {
@@ -338,10 +331,6 @@ class Form extends Component
 
         if ($record instanceof RentalContract) {
             return [$record->unit->property_id, $record->unit_id];
-        }
-
-        if ($record instanceof MeterReading) {
-            return [$record->meter->property_id ?? $record->meter->units()->first()?->property_id, null];
         }
 
         return [null, null];

@@ -5,7 +5,11 @@
             <div class="mt-3 flex flex-wrap items-center gap-2">
                 <flux:heading size="xl">{{ $bill->title }}</flux:heading>
                 @if ($bill->category !== null)<flux:badge size="sm" color="zinc">{{ $bill->category->name }}</flux:badge>@endif
+                @if ($bill->category?->utility_type !== null)<flux:badge size="sm" color="blue">{{ $bill->category->utility_type->label() }}</flux:badge>@endif
+                <flux:badge size="sm" color="sky">{{ $bill->billingPeriodLabel() }}</flux:badge>
                 @if ($bill->isArchived())<flux:badge size="sm" color="zinc">{{ __('bills.archived') }}</flux:badge>@endif
+                @if ($bill->paid_before_ownership)<flux:badge size="sm" color="amber">{{ __('bills.paid_before_ownership_short') }}</flux:badge>@endif
+                @if ($bill->excluded_from_reports)<flux:badge size="sm" color="zinc">{{ __('bills.excluded_short') }}</flux:badge>@endif
                 @if ($bill->paid_to_supplier)<flux:badge size="sm" color="green">{{ __('bills.paid_to_supplier') }}</flux:badge>@endif
             </div>
             <flux:text class="mt-1">
@@ -23,6 +27,10 @@
             @endif
         </div>
     </div>
+
+    @if (! $bill->countsInCalculations())
+        <flux:callout color="amber" icon="exclamation-triangle" :heading="__('bills.not_counted_heading')" :text="__('bills.not_counted_hint')" />
+    @endif
 
     <div class="grid gap-4 sm:grid-cols-3">
         <flux:card class="p-5">
@@ -44,10 +52,13 @@
     <flux:card class="p-6">
         <flux:heading>{{ __('bills.details') }}</flux:heading>
         <dl class="mt-4 grid gap-4 sm:grid-cols-3">
+            <div><dt class="text-xs uppercase text-zinc-500">{{ __('bills.billing_period') }}</dt><dd class="mt-1 text-sm">{{ $bill->billingPeriodLabel() }}</dd></div>
             <div><dt class="text-xs uppercase text-zinc-500">{{ __('bills.issue_date') }}</dt><dd class="mt-1 text-sm">{{ $bill->issue_date?->translatedFormat('d M Y') ?? '—' }}</dd></div>
             <div><dt class="text-xs uppercase text-zinc-500">{{ __('bills.due_date') }}</dt><dd class="mt-1 text-sm">{{ $bill->due_date?->translatedFormat('d M Y') ?? '—' }}</dd></div>
-            <div><dt class="text-xs uppercase text-zinc-500">{{ __('bills.period') }}</dt><dd class="mt-1 text-sm">{{ $bill->period_start?->translatedFormat('d M Y') ?? '—' }} — {{ $bill->period_end?->translatedFormat('d M Y') ?? '—' }}</dd></div>
-            <div><dt class="text-xs uppercase text-zinc-500">{{ __('bills.consumption') }}</dt><dd class="mt-1 text-sm">{{ $bill->consumption !== null ? \App\Support\Quantity::format($bill->consumption) : '—' }} {{ $bill->unit_of_measure }}</dd></div>
+            <div><dt class="text-xs uppercase text-zinc-500">{{ __('bills.meter') }}</dt><dd class="mt-1 text-sm">{{ $bill->meter?->identifier ?? '—' }}</dd></div>
+            <div><dt class="text-xs uppercase text-zinc-500">{{ __('bills.supplier_payment_date') }}</dt><dd class="mt-1 text-sm">{{ $bill->supplier_payment_date?->translatedFormat('d M Y') ?? '—' }}</dd></div>
+            <div><dt class="text-xs uppercase text-zinc-500">{{ __('bills.supplier_payment_method') }}</dt><dd class="mt-1 text-sm">{{ $bill->supplier_payment_method ?? '—' }}</dd></div>
+            @if ($bill->supplier_reference)<div class="sm:col-span-3"><dt class="text-xs uppercase text-zinc-500">{{ __('bills.supplier_reference') }}</dt><dd class="mt-1 text-sm">{{ $bill->supplier_reference }}</dd></div>@endif
             @if ($bill->notes)<div class="sm:col-span-3"><dt class="text-xs uppercase text-zinc-500">{{ __('bills.notes') }}</dt><dd class="mt-1 whitespace-pre-line text-sm">{{ $bill->notes }}</dd></div>@endif
         </dl>
     </flux:card>
@@ -56,28 +67,39 @@
         <flux:heading>{{ __('bills.allocations') }}</flux:heading>
         <flux:text>{{ __('bills.allocations_hint') }}</flux:text>
 
-        @error('allocationRows')<flux:text class="text-sm text-rose-600">{{ $message }}</flux:text>@enderror
+        @if ($allocateBlocked)
+            <flux:callout color="zinc" icon="lock-closed" :heading="__('bills.allocation_blocked')" :text="__('bills.allocation_blocked_hint')" />
+        @else
+            @error('allocationRows')<flux:text class="text-sm text-rose-600">{{ $message }}</flux:text>@enderror
+            @error('allocations')<flux:text class="text-sm text-rose-600">{{ $message }}</flux:text>@enderror
 
-        @foreach ($allocationRows as $index => $row)
-            <div class="grid gap-3 sm:grid-cols-12" wire:key="allocation-{{ $index }}">
-                <flux:select wire:model="allocationRows.{{ $index }}.tenant_id" :label="__('bills.tenant')" class="sm:col-span-5">
-                    <flux:select.option value="">{{ __('bills.choose_tenant') }}</flux:select.option>
-                    @foreach ($tenants as $tenant)
-                        <flux:select.option :value="(string) $tenant->id">{{ $tenant->full_name }}</flux:select.option>
-                    @endforeach
-                </flux:select>
-                <flux:input wire:model="allocationRows.{{ $index }}.amount" :label="__('bills.share')" inputmode="decimal" class="sm:col-span-4" />
-                <div class="flex items-end gap-2 sm:col-span-3">
-                    <flux:button type="button" wire:click="removeAllocationRow({{ $index }})" icon="trash" variant="ghost" size="sm" />
+            @foreach ($allocationRows as $index => $row)
+                <div wire:key="allocation-{{ $index }}" class="space-y-2">
+                    <div class="grid gap-3 sm:grid-cols-12">
+                        <flux:select wire:model.live="allocationRows.{{ $index }}.tenant_id" :label="__('bills.tenant')" class="sm:col-span-5">
+                            <flux:select.option value="">{{ __('bills.choose_tenant') }}</flux:select.option>
+                            @foreach ($tenants as $tenant)
+                                <flux:select.option :value="(string) $tenant->id">{{ $tenant->full_name }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                        <flux:input wire:model="allocationRows.{{ $index }}.amount" :label="__('bills.share')" inputmode="decimal" class="sm:col-span-4" />
+                        <div class="flex items-end gap-2 sm:col-span-3">
+                            <flux:button type="button" wire:click="removeAllocationRow({{ $index }})" icon="trash" variant="ghost" size="sm" />
+                        </div>
+                    </div>
+
+                    @if (isset($utilityWarnings[$index]))
+                        <flux:callout color="amber" icon="information-circle" :text="$utilityWarnings[$index]" />
+                    @endif
                 </div>
-            </div>
-        @endforeach
+            @endforeach
 
-        <div class="flex flex-wrap justify-end gap-2">
-            <flux:button type="button" wire:click="addAllocationRow" icon="plus" variant="ghost">{{ __('bills.add_row') }}</flux:button>
-            <flux:button type="button" wire:click="allocateEqual" icon="calculator" variant="ghost">{{ __('bills.split_equally') }}</flux:button>
-            <flux:button type="button" wire:click="allocate" icon="check" variant="primary">{{ __('bills.confirm_allocation') }}</flux:button>
-        </div>
+            <div class="flex flex-wrap justify-end gap-2">
+                <flux:button type="button" wire:click="addAllocationRow" icon="plus" variant="ghost">{{ __('bills.add_row') }}</flux:button>
+                <flux:button type="button" wire:click="allocateEqual" icon="calculator" variant="ghost">{{ __('bills.split_equally') }}</flux:button>
+                <flux:button type="button" wire:click="allocate" icon="check" variant="primary">{{ __('bills.confirm_allocation') }}</flux:button>
+            </div>
+        @endif
     </flux:card>
 
     <flux:card class="p-0">

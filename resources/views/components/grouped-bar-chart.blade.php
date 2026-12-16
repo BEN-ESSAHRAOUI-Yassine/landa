@@ -11,7 +11,6 @@
     $formatValue = function (int|float $value) use ($format): string {
         return match ($format) {
             'money' => \App\Support\Money::fromCentimes((int) $value)->format(),
-            'quantity' => \App\Support\Quantity::format((float) $value),
             'percent' => number_format((float) $value, 1, ',', ' ').' %',
             default => number_format((float) $value, 0, ',', ' '),
         };

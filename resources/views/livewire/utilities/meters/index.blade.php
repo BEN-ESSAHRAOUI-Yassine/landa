@@ -68,16 +68,14 @@
                 <flux:table.columns>
                     <flux:table.column>{{ __('utilities.identifier') }}</flux:table.column>
                     <flux:table.column>{{ __('utilities.location') }}</flux:table.column>
-                    <flux:table.column>{{ __('utilities.latest_reading') }}</flux:table.column>
-                    <flux:table.column>{{ __('utilities.readings') }}</flux:table.column>
+                    <flux:table.column>{{ __('utilities.bills') }}</flux:table.column>
+                    <flux:table.column align="end">{{ __('utilities.billed_total') }}</flux:table.column>
                     <flux:table.column>{{ __('utilities.status') }}</flux:table.column>
                     <flux:table.column align="end">{{ __('utilities.actions') }}</flux:table.column>
                 </flux:table.columns>
 
                 <flux:table.rows>
                     @foreach ($meters as $meter)
-                        @php($latest = $meter->latestReading())
-
                         <flux:table.row :key="$meter->id">
                             <flux:table.cell>
                                 <a href="{{ route($utilityType->value.'.meters.show', $meter) }}" wire:navigate class="font-medium text-zinc-900 hover:underline dark:text-white">
@@ -91,20 +89,9 @@
 
                             <flux:table.cell>{{ $meter->locationLabel() }}</flux:table.cell>
 
-                            <flux:table.cell>
-                                @if ($latest !== null)
-                                    <span class="font-medium text-zinc-900 dark:text-white">
-                                        {{ \App\Support\Quantity::format($latest->reading_value) }} {{ $utilityType->unit() }}
-                                    </span>
-                                    <span class="block text-xs text-zinc-500 dark:text-zinc-400">
-                                        {{ $latest->reading_date->translatedFormat('d M Y') }}
-                                    </span>
-                                @else
-                                    <span class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('utilities.never_read') }}</span>
-                                @endif
-                            </flux:table.cell>
+                            <flux:table.cell>{{ $meter->bills_count }}</flux:table.cell>
 
-                            <flux:table.cell>{{ $meter->readings()->count() }}</flux:table.cell>
+                            <flux:table.cell align="end"><x-money :centimes="$meter->counted_bills_total !== null ? (int) $meter->counted_bills_total : null" /></flux:table.cell>
 
                             <flux:table.cell>
                                 <flux:badge size="sm" :color="$meter->status->color()">{{ $meter->status->label() }}</flux:badge>

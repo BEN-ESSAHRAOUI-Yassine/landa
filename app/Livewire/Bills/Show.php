@@ -5,15 +5,18 @@ namespace App\Livewire\Bills;
 use App\Enums\BillAllocationMethod;
 use App\Enums\PaymentComponentKind;
 use App\Enums\PaymentMethod;
+use App\Enums\UtilityType;
 use App\Models\Bill;
 use App\Models\BillAllocation;
 use App\Models\Tenant;
+use App\Models\TenantPaymentComponent;
 use App\Services\Bills\BillAllocator;
 use App\Services\Bills\BillRecorder;
 use App\Services\Payments\TenantPaymentRecorder;
 use App\Support\Money;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
@@ -145,6 +148,13 @@ class Show extends Component
         }
 
         $allocation = BillAllocation::query()->findOrFail($this->payingAllocationId);
+
+        if (! $allocation->bill->countsInCalculations()) {
+            $this->addError('payment_amount', __('bills.allocation_blocked'));
+
+            return;
+        }
+
         $money = Money::tryFromMajorUnits($this->payment_amount);
 
         if ($money === null || $money->centimes <= 0) {
@@ -224,7 +234,66 @@ class Show extends Component
             'tenants' => Tenant::query()->orderBy('full_name')->get(),
             'methods' => BillAllocationMethod::options(),
             'paymentMethods' => PaymentMethod::options(),
+            'allocateBlocked' => ! $this->bill->canBeAllocated(),
+            'utilityWarnings' => $this->utilityContributionWarnings(),
         ]);
+    }
+
+    /**
+     * Warn when a tenant already paid a utility inside their rent for this period.
+     *
+     * @return array<int, string>
+     */
+    private function utilityContributionWarnings(): array
+    {
+        $utilityType = $this->bill->category?->utility_type;
+
+        if ($utilityType === null) {
+            return [];
+        }
+
+        $kind = match ($utilityType) {
+            UtilityType::Water => PaymentComponentKind::Water,
+            UtilityType::Electricity => PaymentComponentKind::Electricity,
+        };
+
+        $period = $this->bill->billingPeriodStart();
+
+        if ($period === null) {
+            return [];
+        }
+
+        $warnings = [];
+
+        foreach ($this->allocationRows as $index => $row) {
+            $tenantId = (int) ($row['tenant_id'] ?? 0);
+
+            if ($tenantId <= 0) {
+                continue;
+            }
+
+            $contribution = (int) TenantPaymentComponent::query()
+                ->where('kind', $kind)
+                ->where('included_in_total', true)
+                ->whereHas('tenantPayment', fn (Builder $query) => $query
+                    ->valid()
+                    ->where('tenant_id', $tenantId)
+                    ->whereBetween('payment_date', [$period->toDateString(), $period->endOfMonth()->toDateString()]))
+                ->get()
+                ->sum('amount');
+
+            if ($contribution <= 0) {
+                continue;
+            }
+
+            $warnings[$index] = __('bills.utility_contribution_warning', [
+                'amount' => Money::fromCentimes($contribution)->format(),
+                'period' => $this->bill->billingPeriodLabel(),
+                'type' => $utilityType->label(),
+            ]);
+        }
+
+        return $warnings;
     }
 
     private function refreshBill(): void

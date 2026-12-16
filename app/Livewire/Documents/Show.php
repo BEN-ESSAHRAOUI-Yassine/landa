@@ -68,7 +68,6 @@ class Show extends Component
             'bill.unit.property',
             'billAllocation.tenant',
             'billAllocation.bill',
-            'meterReading.meter',
         ]);
     }
 }

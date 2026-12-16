@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Bills;
 
+use App\Enums\UtilityType;
 use App\Models\Bill;
 use App\Models\BillCategory;
 use App\Models\Property;
@@ -30,21 +31,19 @@ class Form extends Component
 
     public string $amount = '';
 
-    public string $period_start = '';
-
-    public string $period_end = '';
+    public string $billing_period = '';
 
     public string $issue_date = '';
 
     public string $due_date = '';
 
-    public string $consumption = '';
-
-    public string $unit_of_measure = '';
-
     public string $utility_meter_id = '';
 
     public bool $paid_to_supplier = false;
+
+    public bool $paid_before_ownership = false;
+
+    public bool $excluded_from_reports = false;
 
     public string $supplier_payment_date = '';
 
@@ -64,14 +63,13 @@ class Form extends Component
             $this->unitId = (string) ($bill->unit_id ?? '');
             $this->supplier = $bill->supplier ?? '';
             $this->amount = $bill->amount !== null ? Money::fromCentimes($bill->amount)->format(false) : '';
-            $this->period_start = $bill->period_start?->toDateString() ?? '';
-            $this->period_end = $bill->period_end?->toDateString() ?? '';
+            $this->billing_period = $bill->billingPeriodLabel();
             $this->issue_date = $bill->issue_date?->toDateString() ?? '';
             $this->due_date = $bill->due_date?->toDateString() ?? '';
-            $this->consumption = $bill->consumption !== null ? (string) $bill->consumption : '';
-            $this->unit_of_measure = $bill->unit_of_measure ?? '';
             $this->utility_meter_id = (string) ($bill->utility_meter_id ?? '');
             $this->paid_to_supplier = $bill->paid_to_supplier;
+            $this->paid_before_ownership = $bill->paid_before_ownership;
+            $this->excluded_from_reports = $bill->excluded_from_reports;
             $this->supplier_payment_date = $bill->supplier_payment_date?->toDateString() ?? '';
             $this->supplier_payment_method = $bill->supplier_payment_method ?? '';
             $this->supplier_reference = $bill->supplier_reference ?? '';
@@ -81,11 +79,54 @@ class Form extends Component
         }
 
         $this->issue_date = today()->toDateString();
+        $this->billing_period = now()->format('m-Y');
+
+        $meterId = request()->query('meter');
+
+        if (is_numeric($meterId)) {
+            $meter = UtilityMeter::query()->find((int) $meterId);
+
+            if ($meter !== null) {
+                $this->utility_meter_id = (string) $meter->id;
+                $this->propertyId = (string) ($meter->property_id ?? $this->propertyId);
+
+                if ($meter->property_id === null) {
+                    $this->propertyId = (string) ($meter->units()->value('property_id') ?? '');
+                }
+            }
+        }
     }
 
     public function updatedPropertyId(): void
     {
         $this->unitId = '';
+    }
+
+    public function updatedCategoryId(): void
+    {
+        $utilityType = $this->selectedCategoryUtilityType();
+
+        if ($utilityType === null || $this->utility_meter_id === '') {
+            return;
+        }
+
+        $meter = UtilityMeter::query()->find((int) $this->utility_meter_id);
+
+        if ($meter === null || $meter->utility_type !== $utilityType) {
+            $this->utility_meter_id = '';
+        }
+    }
+
+    public function updatedPaidBeforeOwnership(): void
+    {
+        if (! $this->paid_before_ownership) {
+            return;
+        }
+
+        $this->paid_to_supplier = false;
+        $this->supplier_payment_date = '';
+        $this->supplier_payment_method = '';
+        $this->supplier_reference = '';
     }
 
     public function save(BillRecorder $recorder): void
@@ -97,12 +138,9 @@ class Form extends Component
             'unitId' => ['nullable', 'integer', 'exists:units,id'],
             'supplier' => ['nullable', 'string', 'max:190'],
             'amount' => ['nullable', 'string', 'max:30'],
-            'period_start' => ['nullable', 'date'],
-            'period_end' => ['nullable', 'date', 'after_or_equal:period_start'],
+            'billing_period' => ['required', 'string', 'max:10'],
             'issue_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date'],
-            'consumption' => ['nullable', 'numeric', 'min:0'],
-            'unit_of_measure' => ['nullable', 'string', 'max:20'],
             'utility_meter_id' => ['nullable', 'integer', 'exists:utility_meters,id'],
             'supplier_payment_date' => ['nullable', 'date'],
             'supplier_payment_method' => ['nullable', 'string', 'max:40'],
@@ -110,7 +148,31 @@ class Form extends Component
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $billingPeriod = Bill::normalizeBillingPeriod($this->billing_period);
+
+        if ($billingPeriod === null) {
+            $this->addError('billing_period', __('bills.invalid_billing_period'));
+
+            return;
+        }
+
         $amount = null;
+
+        $meterId = ctype_digit($this->utility_meter_id) ? (int) $this->utility_meter_id : null;
+        $utilityType = $this->selectedCategoryUtilityType();
+
+        if ($meterId !== null && $utilityType !== null) {
+            $meterType = UtilityMeter::query()->whereKey($meterId)->value('utility_type');
+            $meterType = $meterType instanceof UtilityType
+                ? $meterType
+                : ($meterType !== null ? UtilityType::tryFrom((string) $meterType) : null);
+
+            if ($meterType !== $utilityType) {
+                $this->addError('utility_meter_id', __('utilities.meter_type_mismatch'));
+
+                return;
+            }
+        }
 
         if ($this->amount !== '') {
             $money = Money::tryFromMajorUnits($this->amount);
@@ -124,6 +186,8 @@ class Form extends Component
             $amount = $money->centimes;
         }
 
+        $paidToSupplier = $this->paid_to_supplier && ! $this->paid_before_ownership;
+
         $payload = [
             'bill_category_id' => ctype_digit($this->categoryId) ? (int) $this->categoryId : null,
             'property_id' => ctype_digit($this->propertyId) ? (int) $this->propertyId : null,
@@ -131,17 +195,16 @@ class Form extends Component
             'supplier' => $this->supplier !== '' ? $this->supplier : null,
             'title' => $this->title,
             'amount' => $amount,
-            'period_start' => $this->period_start !== '' ? $this->period_start : null,
-            'period_end' => $this->period_end !== '' ? $this->period_end : null,
+            'billing_period' => $billingPeriod,
             'issue_date' => $this->issue_date !== '' ? $this->issue_date : null,
             'due_date' => $this->due_date !== '' ? $this->due_date : null,
-            'consumption' => $this->consumption !== '' ? (float) $this->consumption : null,
-            'unit_of_measure' => $this->unit_of_measure !== '' ? $this->unit_of_measure : null,
-            'utility_meter_id' => ctype_digit($this->utility_meter_id) ? (int) $this->utility_meter_id : null,
-            'paid_to_supplier' => $this->paid_to_supplier,
-            'supplier_payment_date' => $this->paid_to_supplier && $this->supplier_payment_date !== '' ? $this->supplier_payment_date : null,
-            'supplier_payment_method' => $this->paid_to_supplier && $this->supplier_payment_method !== '' ? $this->supplier_payment_method : null,
-            'supplier_reference' => $this->paid_to_supplier && $this->supplier_reference !== '' ? $this->supplier_reference : null,
+            'utility_meter_id' => $meterId,
+            'paid_to_supplier' => $paidToSupplier,
+            'paid_before_ownership' => $this->paid_before_ownership,
+            'excluded_from_reports' => $this->excluded_from_reports,
+            'supplier_payment_date' => $paidToSupplier && $this->supplier_payment_date !== '' ? $this->supplier_payment_date : null,
+            'supplier_payment_method' => $paidToSupplier && $this->supplier_payment_method !== '' ? $this->supplier_payment_method : null,
+            'supplier_reference' => $paidToSupplier && $this->supplier_reference !== '' ? $this->supplier_reference : null,
             'notes' => $this->notes !== '' ? $this->notes : null,
         ];
 
@@ -168,11 +231,35 @@ class Form extends Component
             ->orderBy('name')
             ->get();
 
+        $utilityType = $this->selectedCategoryUtilityType();
+
+        $meters = UtilityMeter::query()
+            ->when($utilityType !== null, fn (Builder $query) => $query
+                ->where('utility_type', $utilityType))
+            ->orderBy('identifier')
+            ->get();
+
         return view('livewire.bills.form', [
             'categories' => BillCategory::query()->active()->orderBy('name')->get(),
             'properties' => Property::query()->active()->orderBy('name')->get(),
             'units' => $units,
-            'meters' => UtilityMeter::query()->orderBy('identifier')->get(),
+            'meters' => $meters,
+            'utilityType' => $utilityType,
         ]);
+    }
+
+    private function selectedCategoryUtilityType(): ?UtilityType
+    {
+        if (! ctype_digit($this->categoryId)) {
+            return null;
+        }
+
+        $value = BillCategory::query()->whereKey((int) $this->categoryId)->value('utility_type');
+
+        if ($value instanceof UtilityType) {
+            return $value;
+        }
+
+        return $value !== null ? UtilityType::tryFrom((string) $value) : null;
     }
 }

@@ -10,7 +10,7 @@
         </div>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <flux:card class="p-5">
             <flux:text class="text-xs uppercase tracking-wide">{{ __('bills.known_total') }}</flux:text>
             <flux:heading size="lg" class="mt-1"><x-money :centimes="$knownTotal" /></flux:heading>
@@ -22,6 +22,11 @@
         <flux:card class="p-5">
             <flux:text class="text-xs uppercase tracking-wide">{{ __('bills.unknown_count') }}</flux:text>
             <flux:heading size="lg" class="mt-1">{{ $unknownCount }}</flux:heading>
+        </flux:card>
+        <flux:card class="p-5">
+            <flux:text class="text-xs uppercase tracking-wide">{{ __('bills.excluded_total') }}</flux:text>
+            <flux:heading size="lg" class="mt-1 text-zinc-500"><x-money :centimes="$excludedTotal" /></flux:heading>
+            <flux:text class="mt-1 text-xs">{{ __('bills.excluded_count', ['count' => $excludedCount]) }}</flux:text>
         </flux:card>
     </div>
 
@@ -43,6 +48,11 @@
             <flux:select.option value="">{{ __('bills.all_amounts') }}</flux:select.option>
             <flux:select.option value="known">{{ __('bills.known_amounts') }}</flux:select.option>
             <flux:select.option value="unknown">{{ __('bills.unknown_amounts') }}</flux:select.option>
+        </flux:select>
+        <flux:select wire:model.live="calculation" class="sm:max-w-52" aria-label="{{ __('bills.calculation') }}">
+            <flux:select.option value="all">{{ __('bills.all_calculations') }}</flux:select.option>
+            <flux:select.option value="counted">{{ __('bills.counted_only') }}</flux:select.option>
+            <flux:select.option value="excluded">{{ __('bills.excluded_only') }}</flux:select.option>
         </flux:select>
         <flux:select wire:model.live="state" class="sm:max-w-40" aria-label="{{ __('bills.state') }}">
             <flux:select.option value="active">{{ __('bills.active') }}</flux:select.option>
@@ -68,7 +78,7 @@
         <flux:card class="p-0">
             <flux:table :paginate="$bills">
                 <flux:table.columns>
-                    <flux:table.column>{{ __('bills.issue_date') }}</flux:table.column>
+                    <flux:table.column>{{ __('bills.billing_period') }}</flux:table.column>
                     <flux:table.column>{{ __('bills.title_label') }}</flux:table.column>
                     <flux:table.column>{{ __('bills.category') }}</flux:table.column>
                     <flux:table.column>{{ __('bills.property') }}</flux:table.column>
@@ -81,11 +91,25 @@
                         <flux:table.row :key="$bill->id" :class="$bill->isArchived() ? 'opacity-60' : ''">
                             <flux:table.cell>
                                 <a href="{{ route('bills.show', $bill) }}" wire:navigate class="font-medium text-zinc-900 hover:underline dark:text-white">
-                                    {{ $bill->issue_date?->translatedFormat('d M Y') ?? '—' }}
+                                    {{ $bill->billingPeriodLabel() }}
                                 </a>
                             </flux:table.cell>
-                            <flux:table.cell>{{ $bill->title }}<span class="block text-xs text-zinc-500">{{ $bill->supplier }}</span></flux:table.cell>
-                            <flux:table.cell>{{ $bill->category?->name ?? '—' }}</flux:table.cell>
+                            <flux:table.cell>
+                                {{ $bill->title }}
+                                <span class="block text-xs text-zinc-500">{{ $bill->supplier }}</span>
+                                <span class="mt-1 flex flex-wrap gap-1">
+                                    @if ($bill->isArchived())<flux:badge size="sm" color="zinc">{{ __('bills.archived') }}</flux:badge>@endif
+                                    @if ($bill->paid_before_ownership)<flux:badge size="sm" color="amber">{{ __('bills.paid_before_ownership_short') }}</flux:badge>@endif
+                                    @if ($bill->excluded_from_reports)<flux:badge size="sm" color="zinc">{{ __('bills.excluded_short') }}</flux:badge>@endif
+                                    @if ($bill->paid_to_supplier)<flux:badge size="sm" color="green">{{ __('bills.paid_to_supplier') }}</flux:badge>@endif
+                                </span>
+                            </flux:table.cell>
+                            <flux:table.cell>
+                                {{ $bill->category?->name ?? '—' }}
+                                @if ($bill->category?->utility_type !== null)
+                                    <span class="block text-xs text-zinc-500">{{ $bill->category->utility_type->label() }}</span>
+                                @endif
+                            </flux:table.cell>
                             <flux:table.cell>{{ $bill->unit?->property?->name ?? $bill->property?->name ?? '—' }}@if ($bill->unit)<span class="block text-xs text-zinc-500">{{ $bill->unit->name }}</span>@endif</flux:table.cell>
                             <flux:table.cell align="end"><x-money :centimes="$bill->amount" /></flux:table.cell>
                             <flux:table.cell align="end"><x-money :centimes="$bill->allocations->sum('amount')" /></flux:table.cell>

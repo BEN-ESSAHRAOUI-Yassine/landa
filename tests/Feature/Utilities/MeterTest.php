@@ -5,15 +5,12 @@ use App\Enums\UtilityType;
 use App\Livewire\Utilities\Meters\Form;
 use App\Livewire\Utilities\Meters\Index;
 use App\Livewire\Utilities\Meters\Show;
-use App\Models\AuditLog;
-use App\Models\MeterReading;
+use App\Models\Bill;
+use App\Models\BillCategory;
 use App\Models\Property;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\UtilityMeter;
-use App\Services\MeterConsumption;
-use App\Services\MeterReadingRecorder;
-use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -26,14 +23,6 @@ function electricityMeter(array $attributes = []): UtilityMeter
         'utility_type' => UtilityType::Electricity,
         'status' => UtilityMeterStatus::Active,
     ], $attributes));
-}
-
-function recordReading(UtilityMeter $meter, string $date, float|string $value): MeterReading
-{
-    return app(MeterReadingRecorder::class)->record($meter, [
-        'reading_date' => $date,
-        'reading_value' => $value,
-    ]);
 }
 
 test('an owner can create an electricity meter from the meter screen', function () {
@@ -123,115 +112,64 @@ test('the water screen only lists water meters and the electricity screen only e
             && $meters->first()->id === $water->id);
 });
 
-test('the first reading has no invented consumption', function () {
+test('the meter list shows counted bills and ignores excluded bills', function () {
     $meter = electricityMeter();
+    $category = BillCategory::factory()->create(['utility_type' => UtilityType::Electricity]);
 
-    $reading = recordReading($meter, '2026-01-01', '1000');
+    Bill::factory()->forProperty($meter->property)->create([
+        'bill_category_id' => $category->id,
+        'utility_meter_id' => $meter->id,
+        'amount' => 40000,
+    ]);
 
-    expect($reading->consumption())->toBeNull()
-        ->and(app(MeterConsumption::class)->total($meter))->toBe(0.0);
+    Bill::factory()->forProperty($meter->property)->excludedFromReports()->create([
+        'bill_category_id' => $category->id,
+        'utility_meter_id' => $meter->id,
+        'amount' => 90000,
+    ]);
+
+    Livewire::test(Index::class, ['type' => 'electricity'])
+        ->assertViewHas('meters', function ($meters): bool {
+            $row = $meters->first();
+
+            return (int) $row->bills_count === 1 && (int) $row->counted_bills_total === 40000;
+        });
 });
 
-test('consumption is derived from the immediately previous reading', function () {
+test('the meter screen groups counted bills by billing period and totals them', function () {
     $meter = electricityMeter();
+    $category = BillCategory::factory()->create(['utility_type' => UtilityType::Electricity]);
 
-    recordReading($meter, '2026-01-01', '1000');
-    recordReading($meter, '2026-02-01', '1150,5');
-    $third = recordReading($meter, '2026-03-01', '1300');
-
-    expect($third->consumption())->toBe(149.5)
-        ->and(app(MeterConsumption::class)->total($meter))->toBe(300.0);
-});
-
-test('readings must be chronological and cannot have the same date', function () {
-    $meter = electricityMeter();
-
-    recordReading($meter, '2026-02-01', '1000');
-
-    expect(fn () => recordReading($meter, '2026-02-01', '1100'))
-        ->toThrow(ValidationException::class);
-
-    expect(fn () => recordReading($meter, '2026-01-01', '900'))
-        ->toThrow(ValidationException::class);
-
-    expect(MeterReading::count())->toBe(1);
-});
-
-test('a reading cannot be lower than the previous valid reading', function () {
-    $meter = electricityMeter();
-
-    recordReading($meter, '2026-01-01', '1000');
-
-    expect(fn () => recordReading($meter, '2026-02-01', '900'))
-        ->toThrow(ValidationException::class);
-
-    expect(MeterReading::count())->toBe(1);
-});
-
-test('invalid reading values are rejected', function () {
-    $meter = electricityMeter();
-
-    foreach (['abc', '-10'] as $value) {
-        expect(fn () => app(MeterReadingRecorder::class)->record($meter, [
-            'reading_date' => '2026-01-01',
-            'reading_value' => $value,
-        ]))->toThrow(ValidationException::class);
+    foreach ([['2026-01', 30000], ['2026-02', 50000], ['2026-02', 20000]] as [$period, $amount]) {
+        Bill::factory()->forProperty($meter->property)->create([
+            'bill_category_id' => $category->id,
+            'utility_meter_id' => $meter->id,
+            'billing_period' => $period,
+            'amount' => $amount,
+            'paid_to_supplier' => $period === '2026-01',
+        ]);
     }
 
-    expect(MeterReading::count())->toBe(0);
+    Livewire::test(Show::class, ['meter' => $meter])
+        ->assertViewHas('totalBilled', 100000)
+        ->assertViewHas('paidToSupplier', 30000)
+        ->assertViewHas('series', fn (array $series): bool => count($series) === 2
+            && $series[0]['label'] === '01-2026'
+            && $series[0]['amount'] === 30000
+            && $series[1]['amount'] === 70000);
 });
 
-test('the meter screen records a reading and shows its consumption', function () {
+test('the meter screen hides bills excluded from calculations', function () {
     $meter = electricityMeter();
-    recordReading($meter, '2026-01-01', '1000');
+    $category = BillCategory::factory()->create(['utility_type' => UtilityType::Electricity]);
+
+    Bill::factory()->forProperty($meter->property)->paidBeforeOwnership()->create([
+        'bill_category_id' => $category->id,
+        'utility_meter_id' => $meter->id,
+        'amount' => 70000,
+    ]);
 
     Livewire::test(Show::class, ['meter' => $meter])
-        ->set('reading_date', '2026-02-01')
-        ->set('reading_value', '1250')
-        ->call('recordReading')
-        ->assertHasNoErrors();
-
-    expect($meter->readings()->count())->toBe(2)
-        ->and($meter->latestReading()->reading_value)->toBe(1250.0);
-});
-
-test('correcting a reading keeps an audit trail and validates neighbours', function () {
-    $meter = electricityMeter();
-
-    recordReading($meter, '2026-01-01', '1000');
-    $second = recordReading($meter, '2026-02-01', '1200');
-    recordReading($meter, '2026-03-01', '1400');
-
-    Livewire::test(Show::class, ['meter' => $meter])
-        ->call('startCorrecting', $second->id)
-        ->set('correction_value', '1100')
-        ->call('correctReading')
-        ->assertHasNoErrors();
-
-    expect($second->fresh()->reading_value)->toBe(1100.0)
-        ->and($second->fresh()->consumption())->toBe(100.0);
-
-    $log = AuditLog::query()->where('action', 'meter_reading.corrected')->firstOrFail();
-
-    expect((float) $log->metadata['old_value'])->toBe(1200.0)
-        ->and((float) $log->metadata['new_value'])->toBe(1100.0);
-
-    Livewire::test(Show::class, ['meter' => $meter])
-        ->call('startCorrecting', $second->id)
-        ->set('correction_value', '1500')
-        ->call('correctReading')
-        ->assertHasErrors('correction_value');
-});
-
-test('the monthly consumption series contains one point per month', function () {
-    $meter = electricityMeter();
-
-    recordReading($meter, now()->subMonth()->startOfMonth()->toDateString(), '1000');
-    recordReading($meter, now()->startOfMonth()->toDateString(), '1120');
-
-    $series = app(MeterConsumption::class)->monthly($meter);
-
-    expect($series)->toHaveCount(12)
-        ->and($series[10]['consumption'])->toBe(0.0)
-        ->and($series[11]['consumption'])->toBe(120.0);
+        ->assertViewHas('bills', fn ($bills): bool => $bills->isEmpty())
+        ->assertViewHas('totalBilled', 0);
 });

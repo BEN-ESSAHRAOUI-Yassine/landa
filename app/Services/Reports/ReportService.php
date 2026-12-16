@@ -36,13 +36,27 @@ class ReportService
 
         $paymentsReceived = (int) $payments->sum('amount');
         $rentIncome = (int) $components->where('kind', PaymentComponentKind::Rent)->sum('amount');
-        $water = (int) $components->where('kind', PaymentComponentKind::Water)->sum('amount');
-        $electricity = (int) $components->where('kind', PaymentComponentKind::Electricity)->sum('amount');
+        $water = (int) $components
+            ->where('kind', PaymentComponentKind::Water)
+            ->where('included_in_total', true)
+            ->sum('amount');
+        $electricity = (int) $components
+            ->where('kind', PaymentComponentKind::Electricity)
+            ->where('included_in_total', true)
+            ->sum('amount');
+        $supplements = (int) $components
+            ->where('included_in_total', false)
+            ->sum('amount');
         $otherIncluded = (int) $components
             ->where('included_in_total', true)
             ->whereNotIn('kind', [PaymentComponentKind::Rent, PaymentComponentKind::Water, PaymentComponentKind::Electricity])
             ->sum('amount');
         $billExpenses = (int) $bills->whereNotNull('amount')->sum('amount');
+        $supplierPaid = (int) $bills
+            ->whereNotNull('amount')
+            ->where('paid_to_supplier', true)
+            ->sum('amount');
+        $supplierUnpaid = $billExpenses - $supplierPaid;
 
         $properties = Property::query()->active()
             ->when($propertyId !== null, fn (Builder $query) => $query->whereKey($propertyId));
@@ -56,6 +70,7 @@ class ReportService
                 ->whereHas('unit', fn (Builder $query) => $query->where('property_id', $propertyId)));
 
         $allocations = BillAllocation::query()
+            ->whereHas('bill', fn (Builder $query) => $query->counted())
             ->when($propertyId !== null, fn (Builder $query) => $query
                 ->whereHas('bill', fn (Builder $query) => $query->forProperty($propertyId)))
             ->get();
@@ -72,8 +87,11 @@ class ReportService
             'included_water' => $water,
             'included_electricity' => $electricity,
             'included_other' => $otherIncluded,
+            'supplements' => $supplements,
             'unclassified_payments' => (int) $payments->filter(fn (TenantPayment $payment): bool => $payment->components->isEmpty())->sum('amount'),
             'bill_expenses' => $billExpenses,
+            'supplier_paid_expenses' => $supplierPaid,
+            'supplier_unpaid_expenses' => $supplierUnpaid,
             'allocated_total' => (int) $allocations->sum('amount'),
             'outstanding' => (int) $outstanding,
             'unknown_bills' => $bills->whereNull('amount')->count(),
@@ -108,10 +126,9 @@ class ReportService
                 return;
             }
 
-            $date = $bill->issue_date ?? $bill->due_date ?? $bill->created_at;
-            $key = $date?->format('Y-m');
+            $key = $bill->billing_period;
 
-            if ($key !== null) {
+            if ($key !== '') {
                 $bills[$key] = ($bills[$key] ?? 0) + $bill->amount;
             }
         });
@@ -135,6 +152,53 @@ class ReportService
     }
 
     /**
+     * Billed amounts grouped by meter for the selected period.
+     *
+     * @return array<int, array{key: string, label: string, amount: int}>
+     */
+    public function billsByMeter(ReportPeriod $period, ?int $propertyId = null): array
+    {
+        return $this->billsQuery($period, $propertyId)
+            ->whereNotNull('utility_meter_id')
+            ->load('meter')
+            ->groupBy(fn (Bill $bill): string => (string) (data_get($bill, 'meter.identifier') ?? '—'))
+            ->map(fn (Collection $group, string $key): array => [
+                'key' => $key,
+                'label' => $key,
+                'amount' => (int) $group->whereNotNull('amount')->sum('amount'),
+            ])
+            ->sortByDesc('amount')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Real supplier payments grouped by their payment date.
+     *
+     * @return array<int, array{key: string, label: string, amount: int}>
+     */
+    public function supplierPaymentsByDate(ReportPeriod $period, ?int $propertyId = null): array
+    {
+        return Bill::query()
+            ->active()
+            ->counted()
+            ->where('paid_to_supplier', true)
+            ->whereNotNull('supplier_payment_date')
+            ->whereBetween('supplier_payment_date', [$period->start->toDateString(), $period->end->toDateString()])
+            ->when($propertyId !== null, fn (Builder $query) => $query->forProperty($propertyId))
+            ->get()
+            ->groupBy(fn (Bill $bill): string => $bill->supplier_payment_date->toDateString())
+            ->sortKeys()
+            ->map(fn (Collection $group, string $key): array => [
+                'key' => $key,
+                'label' => $group->first()->supplier_payment_date->translatedFormat('d M Y'),
+                'amount' => (int) $group->whereNotNull('amount')->sum('amount'),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function recentLists(?int $propertyId = null): array
@@ -150,11 +214,14 @@ class ReportService
                 ->get(),
             'bills' => Bill::query()
                 ->active()
+                ->counted()
                 ->when($propertyId !== null, fn (Builder $query) => $query->forProperty($propertyId))
-                ->orderByDesc('issue_date')
+                ->orderByDesc('billing_period')
+                ->orderByDesc('id')
                 ->limit(5)
                 ->get(),
             'outstanding_allocations' => BillAllocation::query()
+                ->whereHas('bill', fn (Builder $query) => $query->counted())
                 ->when($propertyId !== null, fn (Builder $query) => $query
                     ->whereHas('bill', fn (Builder $query) => $query->forProperty($propertyId)))
                 ->with(['tenant', 'bill'])
@@ -241,13 +308,8 @@ class ReportService
     {
         return Bill::query()
             ->active()
-            ->where(function (Builder $query) use ($start, $end): void {
-                $query->whereBetween('issue_date', [$start->toDateString(), $end->toDateString()])
-                    ->orWhere(function (Builder $query) use ($start, $end): void {
-                        $query->whereNull('issue_date')
-                            ->whereBetween('due_date', [$start->toDateString(), $end->toDateString()]);
-                    });
-            })
+            ->counted()
+            ->whereBetween('billing_period', [$start->format('Y-m'), $end->format('Y-m')])
             ->when($propertyId !== null, fn (Builder $query) => $query->forProperty($propertyId))
             ->get();
     }
